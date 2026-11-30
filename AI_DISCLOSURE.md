@@ -23,3 +23,7 @@ A fresh Yahoo Finance and FRED run matched all five rounded reference metrics.
 The paired bootstrap matched the notebook's rounded median ending wealth per dollar (1.81 and 1.86) and rates of drawdowns deeper than 15% (21.2% and 44.0%). No discrepancies appeared at the supplied display precision.
 
 All 30 automated tests passed. A live-data Streamlit smoke test exercised the five views, a base-weight change, fixed benchmark weights, dollar scaling, date selection, invalid weights, reset, the isolated VIX slider, risk chart selections and the bootstrap.
+
+## Interface refinement
+
+Codex refined the five existing views, added VIX preset buttons and budget comparisons, and improved the benchmark cards, navigation, historical stress and bootstrap presentation. A fresh live-data comparison reproduced the five rounded notebook metrics above. The 30 existing automated tests passed. Local browser checks confirmed simulator navigation, default drawdowns, bootstrap probabilities and KPI readability at a narrow viewport. The investment and bootstrap calculations are those in the preceding version.

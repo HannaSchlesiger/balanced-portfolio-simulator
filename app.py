@@ -14,6 +14,40 @@ PERCENT_METRICS = {
     "Annualized average return", "CAGR", "Annualized volatility", "Maximum drawdown",
     "Jensen’s alpha", "Annualized active return", "Annualized tracking error",
 }
+PAGES = ("Overview", "Strategy Explorer", "Portfolio Simulator",
+         "Risk & Performance Analysis", "Methodology & Transparency")
+VIX_PRESETS = {"Calm market": 12.0, "Normal market": 19.0, "Market stress": 30.0, "Market crisis": 55.0}
+METRIC_LABELS = {
+    "Annualized average return": "Annualized return",
+    "CAGR": "Compound growth (CAGR)",
+    "Annualized volatility": "Annualized volatility",
+    "Sharpe ratio": "Sharpe ratio",
+    "Maximum drawdown": "Maximum drawdown",
+}
+STYLES = """
+<style>
+.bi-brand {display:flex; gap:1rem; align-items:center; padding:.45rem 0 1.1rem;}
+.bi-brand h1 {font-size:clamp(1.75rem, 4vw, 2.45rem); padding:0; line-height:1.15;}
+.bi-brand p {margin:.3rem 0 0; color:#425B70; font-size:1rem;}
+.bi-mark {display:flex; align-items:flex-end; justify-content:center; gap:4px; background:#102842;
+          border-radius:11px; width:48px; height:48px; padding-bottom:13px; flex:0 0 48px;}
+.bi-mark i {width:5px; height:11px; background:#fff; border-radius:1px;}
+.bi-mark i:nth-child(2) {height:17px; background:#9AD4CA;}
+.bi-mark i:nth-child(3) {height:22px; background:#65B4A8;}
+.bi-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));
+          gap:.75rem; margin:.35rem 0 1rem;}
+.bi-card {background:#F4F8F8; border:1px solid #D8E4E8; border-radius:11px; padding:.85rem;
+          min-width:0; overflow-wrap:anywhere;}
+.bi-card strong {display:block; font-size:clamp(1.1rem,2.2vw,1.65rem);
+                font-variant-numeric:tabular-nums; line-height:1.2; margin:.4rem 0;}
+.bi-card small {display:block; font-size:.8rem; color:#425B70; line-height:1.35;}
+.bi-card .bi-diff {margin-top:.45rem; color:#102842;}
+.bi-card h3 {font-size:.93rem; margin:0; padding:0; line-height:1.25;}
+.bi-steps {list-style:none; padding:0; counter-reset:step;}
+.bi-steps li::before {counter-increment:step; content:counter(step); display:block;
+    color:#257A74; font-size:1.2rem; font-weight:700; margin-bottom:.4rem;}
+</style>
+"""
 STRESS_PERIODS = {
     "Global financial crisis": ("2007-10-01", "2009-03-01"),
     "COVID-19 market shock": ("2020-02-01", "2020-03-01"),
@@ -95,9 +129,11 @@ def controls(months):
     st.button("Restore notebook defaults", on_click=reset, args=(months[0], months[-1]))
 
 
-def active_caption(start, end):
+def active_caption(start, end, months):
     s = st.session_state
-    st.caption(f"{start:%b %Y}–{end:%b %Y} · {s.base}% base · {s.floor}–{s.cap}% equity limits · "
+    original = all(s[key] == value for key, value in DEFAULTS.items())
+    label = "Notebook defaults" if original and start == months[0] and end == months[-1] else "Simulator settings"
+    st.caption(f"**{label}** · {start:%b %Y}–{end:%b %Y} · {s.base}% base · {s.floor}–{s.cap}% equity limits · "
                f"{s.cost} bps trading cost")
 
 
@@ -109,27 +145,49 @@ def metric_table(perf):
     st.dataframe(pd.DataFrame(formatted).T, width="stretch")
 
 
+def comparison_cards(perf, fields):
+    strategy, benchmark = (perf.loc[name] for name in PAIR)
+    cards = []
+    for key, label in fields.items():
+        fmt = {"Sharpe ratio": ".3f", "Ending value": ",.2f"}.get(key, ".2%")
+        prefix = "$" if key == "Ending value" else ""
+        left, right = (display(v, fmt) for v in (strategy[key], benchmark[key]))
+        difference = strategy[key] - benchmark[key]
+        if pd.isna(difference):
+            note = "Difference unavailable"
+        elif key == "Maximum drawdown":
+            loss_gap = abs(strategy[key]) - abs(benchmark[key])
+            direction = "shallower" if loss_gap < 0 else "deeper"
+            note = (f"{abs(loss_gap) * 100:.2f} pp {direction}"
+                    if abs(loss_gap) >= .00005 else "Same loss at display precision")
+        elif key == "Ending value":
+            note = f"{'+' if difference >= 0 else '−'}${abs(difference):,.2f} vs benchmark"
+        elif key == "Sharpe ratio":
+            note = f"{difference:+.3f} vs benchmark"
+        else:
+            note = f"{difference * 100:+.2f} pp vs benchmark"
+            if key == "Annualized volatility":
+                note += " volatility"
+        cards.append(f'<article class="bi-card"><h3>{label}</h3><strong>{prefix}{left}</strong>'
+                     f'<small>Fixed 40/60 · {prefix}{right}</small><small class="bi-diff">{note}</small></article>')
+    st.html('<div class="bi-grid">' + "".join(cards) + "</div>")
+
+
+def open_simulator():
+    st.session_state["section"] = PAGES[2]
+
+
 def overview(wealth, perf):
     st.write("BalanceInvest adjusts exposure to U.S. stocks as expected volatility changes. "
              "It is designed for risk-averse U.S. investors with a long horizon, including those "
              "approaching retirement who want to balance growth with smaller losses.")
-    fields = {
-        "Annualized average return": "Average return",
-        "CAGR": "Compound growth",
-        "Annualized volatility": "Volatility",
-        "Sharpe ratio": "Sharpe ratio",
-        "Maximum drawdown": "Max drawdown",
-    }
-    for col, (metric, label) in zip(st.columns(len(fields)), fields.items()):
-        fmt = ".3f" if metric == "Sharpe ratio" else ".2%"
-        with col.container(border=True):
-            st.metric(label, display(perf.loc[model.STRATEGY, metric], fmt),
-                      help="Annualized." if metric in ("Annualized average return", "Annualized volatility") else None)
-            st.caption(f"Fixed 40/60 · {display(perf.loc[model.BENCHMARK, metric], fmt)}")
+    st.button("Explore your portfolio", type="primary", on_click=open_simulator)
+    comparison_cards(perf, METRIC_LABELS)
+    with st.container(border=True):
+        investor_insight(perf)
     st.subheader("Growth of $1")
-    show_spy = st.toggle("Include SPY for context")
+    show_spy = st.toggle("Include SPY for context", key="include_spy")
     comparison_chart(wealth[PAIR + ([model.EQUITY] if show_spy else [])], "overview_growth", "Value of $1")
-    investor_insight(perf)
 
 
 def investor_insight(perf):
@@ -151,12 +209,25 @@ def investor_insight(perf):
              "sample. Near retirement, the timing of losses can matter when taking withdrawals.")
 
 
+def set_vix(value):
+    st.session_state.hypothetical_vix = value
+
+
 def explorer(reference, base, lower, upper):
     st.subheader("How does VIX change the allocation?")
     st.write("Choose a hypothetical VIX level to see the target for the following month. "
              "The historical backtest uses observed VIX signals independently of this slider.")
-    vix = st.slider("Hypothetical VIX", 5.0, 90.0, round(reference, 2), step=0.01,
-                    help="VIX measures options-implied volatility for the S&P 500.")
+    st.caption("VIX summarizes the size of stock market swings implied by S&P 500 options. "
+               "A higher reading signals greater expected swings in either direction.")
+    st.session_state.setdefault("hypothetical_vix", round(reference, 2))
+    with st.container(horizontal=True, gap="small"):
+        for name, value in VIX_PRESETS.items():
+            st.button(f"{name} · {value:.0f}", on_click=set_vix, args=(value,),
+                      type="primary" if st.session_state.hypothetical_vix == value else "secondary")
+    left, right = st.columns(2)
+    vix = left.slider("Hypothetical VIX", 5.0, 90.0, step=0.01, key="hypothetical_vix")
+    amount = right.number_input("Illustrative investment (USD)", min_value=1, max_value=100_000_000,
+                                value=10_000, step=500, key="illustrative_amount")
     equity = float(model.equity_target(vix, reference, base, lower, upper))
     raw_target = base * reference / vix
     if lower == upper:
@@ -177,6 +248,7 @@ def explorer(reference, base, lower, upper):
             width="stretch", key="hypothetical_mix", config={"displayModeBar": False})
         st.write(f"At a VIX of **{vix:.2f}**, the rule targets **{equity:.1%} SPY** and "
                  f"**{1-equity:.1%} IEI**. {message}")
+        st.caption("As VIX rises, dividing by a larger number reduces the stock target until the floor applies.")
     with right:
         grid = np.linspace(5, 90, 350)
         fig = go.Figure()
@@ -191,12 +263,32 @@ def explorer(reference, base, lower, upper):
         st.caption(f"Reference VIX {reference:.2f} · Dotted lines show the equity limits")
 
 
-def simulator_results(returns, weights, turnover, wealth):
+    st.subheader("Illustrative allocation versus fixed 40/60")
+    fig = go.Figure()
+    for name, color, values in [
+        ("SPY · Stocks", NAVY, [equity, model.BASE]),
+        ("IEI · Treasuries", TEAL, [1 - equity, 1 - model.BASE]),
+    ]:
+        fig.add_bar(x=PAIR, y=values, name=name, marker_color=color,
+                    customdata=[weight * amount for weight in values],
+                    hovertemplate="%{y:.1%} · %{customdata:$,.2f}",
+                    text=[f"${weight * amount:,.0f}" if weight >= .08 else "" for weight in values],
+                    textposition="inside", textfont_color="#FFFFFF")
+    fig.update_layout(barmode="stack")
+    fig.update_yaxes(range=[0, 1])
+    chart(fig, "allocation_comparison", "Portfolio weight", ".0%", height=270)
+    st.caption(f"Strategy · SPY ${equity * amount:,.2f} · IEI ${(1-equity) * amount:,.2f}   |   "
+               f"Fixed 40/60 · SPY ${model.BASE * amount:,.2f} · IEI ${(1-model.BASE) * amount:,.2f}")
+
+
+def simulator_results(returns, weights, turnover, wealth, perf):
     dollars = wealth[PAIR] * st.session_state.initial
-    for col, name in zip(st.columns(2), PAIR):
-        with col.container(border=True):
-            st.metric(f"{name} · ending value", f"${dollars[name].iloc[-1]:,.2f}")
-    view = st.segmented_control("Portfolio value display", ["Dollars", "Growth of $1"], default="Dollars")
+    st.subheader("Backtest comparison")
+    comparison_cards(perf.assign(**{"Ending value": dollars.iloc[-1]}),
+                     {"Ending value": "Ending portfolio value", **METRIC_LABELS})
+    with st.container(border=True):
+        investor_insight(perf)
+    view = st.segmented_control("Portfolio value display", ["Dollars", "Growth of $1"], default="Dollars", key="value_view")
     if view == "Growth of $1":
         comparison_chart(wealth[PAIR], "sim_normalized", "Value of $1")
     else:
@@ -215,7 +307,16 @@ def simulator_results(returns, weights, turnover, wealth):
 
 def risk_charts(returns, wealth, weights, rf):
     choices = ["Growth", "Drawdowns", "Equity weight", "Rolling volatility", "Rolling Sharpe", "Annual returns"]
-    view = st.selectbox("Choose a risk or performance chart", choices)
+    view = st.segmented_control("Chart", choices, default="Drawdowns", key="risk_chart") or "Drawdowns"
+    explanations = {
+        "Growth": "Shows how a starting dollar compounded over the selected period.",
+        "Drawdowns": "Shows how far each portfolio fell below its own previous peak. Deeper losses need larger recoveries.",
+        "Equity weight": "Shows how much of each portfolio was exposed to stocks during each month.",
+        "Rolling volatility": "Shows how much returns fluctuated in consecutive 36-month windows.",
+        "Rolling Sharpe": "Compares excess return per unit of excess-return volatility over each 36-month window.",
+        "Annual returns": "Shows gains and losses grouped by calendar year.",
+    }
+    st.caption(explanations[view])
     if view == "Growth":
         comparison_chart(wealth[PAIR], "risk_growth", "Value of $1")
     elif view == "Drawdowns":
@@ -239,28 +340,42 @@ def risk_charts(returns, wealth, weights, rf):
 
 
 def stress_periods(returns):
-    rows = {}
+    st.subheader("How the portfolios held up in market stress")
+    st.caption("Compounded returns after trading costs. Each card uses the full stated window.")
+    cards = []
     for name, (start, end) in STRESS_PERIODS.items():
         segment = returns.loc[start:end, PAIR]
         expected = pd.date_range(start, end, freq="MS")
-        rows[f"{name} · {expected[0]:%b %Y}–{expected[-1]:%b %Y}"] = (
-            ((1 + segment).prod() - 1).map(lambda v: display(v))
-            if segment.index.equals(expected) else pd.Series("Outside selected period", index=PAIR)
-        )
-    st.dataframe(pd.DataFrame(rows).T, width="stretch")
-    st.caption("Compounded return across the stated months, net of trading costs.")
+        period = f"{expected[0]:%b %Y}–{expected[-1]:%b %Y}"
+        if segment.index.equals(expected):
+            strategy, benchmark = (1 + segment).prod() - 1
+            detail = f"<strong>{strategy:.2%}</strong><small>Fixed 40/60 · {benchmark:.2%}</small>"
+        else:
+            detail = "<small>Full window outside the selected period</small>"
+        cards.append(f'<article class="bi-card"><h3>{name}</h3><small>{period}</small>{detail}</article>')
+    st.html('<div class="bi-grid">' + "".join(cards) + "</div>")
+
 
 
 def simulation(returns):
+    st.subheader("Hypothetical 10-year outcomes")
     st.write("This illustration resamples paired 12-month blocks from the selected historical period "
              "to build 10,000 hypothetical 10-year paths. Historical patterns can change.")
     if len(returns) < model.BOOTSTRAP_BLOCK:
         st.info("Select at least 12 return months to use the bootstrap.")
         return
-    if not st.toggle("Show hypothetical outcomes"):
-        return
     terminal, loss = scenarios(returns[PAIR])
     dollars = terminal * st.session_state.initial
+    quantiles = dollars.quantile([.05, .50, .95])
+    cards = []
+    for name in PAIR:
+        low, median, high = quantiles[name]
+        cards.append(f'<article class="bi-card"><h3>{name}</h3><strong>${median:,.0f}</strong>'
+                     f'<small>Median ending value · 5th–95th percentile: ${low:,.0f}–${high:,.0f}</small>'
+                     f'<small class="bi-diff">{loss[name]:.1%} of paths fell more than 15% from a peak</small></article>')
+    st.html('<div class="bi-grid">' + "".join(cards) + "</div>")
+    st.caption("The percentile range describes the middle 90% of simulated ending values. "
+               "A path can finish above its starting value after a substantial drawdown along the way.")
     fig = go.Figure()
     for name in PAIR:
         fig.add_histogram(x=dollars[name], name=name, marker_color=COLORS[name],
@@ -268,15 +383,19 @@ def simulation(returns):
                           hovertemplate="Ending value: %{x:$,.0f}<br>Share: %{y:.1f}%")
     fig.update_layout(barmode="overlay")
     chart(fig, "bootstrap", "% of simulated outcomes per bin", x_title="Hypothetical ending value (USD)")
-    quantiles = dollars.quantile([.05, .50, .95])
-    quantiles.index = ["5th percentile", "Median ending value", "95th percentile"]
-    summary = quantiles.map(lambda v: f"${v:,.0f}")
-    summary.loc["Paths with drawdown greater than 15%"] = loss.map(lambda v: display(v, ".1%"))
-    st.dataframe(summary, width="stretch")
-
 
 def methodology(reference):
-    st.subheader("Allocation and timing")
+    st.subheader("The monthly investment process")
+    st.html("""
+<ol class="bi-grid bi-steps">
+<li class="bi-card">Observe VIX before month-end.</li>
+<li class="bi-card">Calculate the target equity weight.</li>
+<li class="bi-card">Apply the equity limits.</li>
+<li class="bi-card">Rebalance and deduct costs.</li>
+<li class="bi-card">Hold the new weights for the following month.</li>
+</ol>
+""")
+    st.subheader("Calculation assumptions")
     st.write(f"The equity target is base equity × {reference:.2f} ÷ observed VIX, clipped to the "
              "chosen limits. IEI receives the remaining weight. The reference averages 1990–2006 signals. "
              "Each signal uses the VIX close one trading day before month-end. Target weights are "
@@ -284,12 +403,15 @@ def methodology(reference):
     st.write("The portfolios rebalance monthly. Two-sided turnover is twice the absolute difference between "
              "the drifted and target equity weights. The cost rate multiplies that turnover and pre-trade "
              "month-end wealth and is charged in that month. Fixed 40/60 uses the same costs and dates.")
-    st.subheader("Data and definitions")
+    st.subheader("Data sources")
     st.markdown("""
 - [Yahoo Finance](https://finance.yahoo.com/) supplies monthly USD closes for SPY and IEI adjusted for
   splits and distributions, plus daily VIX. Available returns span February 2007 to October 2026.
 - [FRED TB3MS](https://fred.stlouisfed.org/series/TB3MS) supplies the U.S. 3-month Treasury bill rate.
   The notebook divides the annual percent quote by 1,200 to form a monthly risk-free return.
+""")
+    with st.expander("Financial metric definitions"):
+        st.markdown("""
 - **Average return** is the monthly mean times 12. **CAGR** is the constant yearly compound growth rate.
   **Volatility** is the monthly sample standard deviation times √12. **Sharpe** divides annualized mean
   excess return by annualized excess-return volatility. **Drawdown** is the decline from the running
@@ -307,29 +429,40 @@ def methodology(reference):
              "asset selection may still reflect hindsight or survivorship bias.")
     st.write("Historical results reflect the observed sample and providers may revise the data. Hypothetical "
              "bootstrap paths reuse past return blocks and cannot represent every future market condition.")
+    st.markdown("[GitHub source](https://github.com/HannaSchlesiger/balanced-portfolio-simulator) · "
+                "[README and setup](https://github.com/HannaSchlesiger/balanced-portfolio-simulator#readme) · "
+                "[AI disclosure](https://github.com/HannaSchlesiger/balanced-portfolio-simulator/blob/main/AI_DISCLOSURE.md)")
     st.info("Educational group assignment. This dashboard does not provide personalized investment advice.")
 
 
 def main():
     st.set_page_config(page_title="BalanceInvest | Portfolio Research", layout="wide")
-    st.title("BalanceInvest")
-    st.caption("VOLATILITY-MANAGED PORTFOLIO · SPY / IEI")
+    st.html(STYLES + """
+<div class="bi-brand">
+  <span class="bi-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+  <div><h1>BalanceInvest</h1><p>Adaptive allocation. Disciplined risk management.</p></div>
+</div>
+""")
     try:
         with st.spinner("Loading historical observations…"):
             inputs = market_data()
     except Exception:
         st.error("Historical data from Yahoo Finance or FRED could not be loaded or validated. Please retry shortly.")
         return
-    views = st.tabs(["Overview", "Strategy Explorer", "Portfolio Simulator",
-                     "Risk & Performance Analysis", "Methodology & Transparency"])
+    views = st.tabs(PAGES, key="section", on_change="rerun")
     overview_tab, explorer_tab, simulator_tab, risk_tab, methodology_tab = views
+    months = list(inputs.returns.index)
     with simulator_tab:
-        controls(list(inputs.returns.index))
+        controls(months)
     with methodology_tab:
         methodology(inputs.reference_vix)
     s = st.session_state
     base, lower, upper = s.base / 100, s.floor / 100, s.cap / 100
     if not 0 <= lower <= base <= upper <= 1 or s.start is None or s.end is None or s.start > s.end:
+        # Keep widget values while validation temporarily hides the result views.
+        for key in ("hypothetical_vix", "illustrative_amount", "include_spy", "value_view", "risk_chart"):
+            if key in s:
+                s[key] = s[key]
         for tab in (overview_tab, explorer_tab, simulator_tab, risk_tab):
             tab.error("Choose an ordered date range and equity weights with minimum ≤ base ≤ maximum.")
         return
@@ -341,22 +474,22 @@ def main():
         name: model.relative_metrics(returns[name], returns[model.BENCHMARK], rf) for name in PAIR
     }).T
     with overview_tab:
-        active_caption(s.start, s.end)
+        active_caption(s.start, s.end, months)
         overview(wealth, perf)
     with explorer_tab:
+        active_caption(s.start, s.end, months)
         explorer(inputs.reference_vix, base, lower, upper)
     with simulator_tab:
-        active_caption(s.start, s.end)
-        simulator_results(returns, weights, turnover, wealth)
+        active_caption(s.start, s.end, months)
+        simulator_results(returns, weights, turnover, wealth, perf)
     with risk_tab:
-        active_caption(s.start, s.end)
+        active_caption(s.start, s.end, months)
         risk_charts(returns, wealth, weights, rf)
         with st.expander("Benchmark comparison and metric definitions"):
             metric_table(pd.concat([perf, relative], axis=1))
             st.caption("See Methodology & Transparency for metric definitions. A dash indicates an undefined ratio.")
-        with st.expander("Historical stress periods"):
-            stress_periods(returns)
-        with st.expander("Hypothetical 10-year outcomes"):
+        stress_periods(returns)
+        if risk_tab.open:
             simulation(returns)
 
 

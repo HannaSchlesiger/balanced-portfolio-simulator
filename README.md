@@ -6,15 +6,15 @@ BalanceInvest is the interactive companion to a 2270 Financial Modeling group as
 
 ## Explore the dashboard
 
-- **Overview** compares historical results with a fixed 40% stock and 60% Treasury benchmark.
-- **Strategy Explorer** shows the hypothetical allocation implied by a user-selected VIX. The slider does not modify historical signals.
+- **Overview** shows benchmark differences, a risk-return summary and a shortcut to the simulator.
+- **Strategy Explorer** offers four illustrative VIX presets, a slider and a dollar allocation comparison with fixed 40/60. Historical signals come from the market-data feed.
 - **Portfolio Simulator** recalculates the backtest when you change the base stock weight, limits, cost rate, or return window. The investment amount scales dollar values. You can download a CSV with returns, holdings weights, turnover, estimated costs and portfolio values.
-- **Risk & Performance Analysis** offers drawdown, allocation, rolling volatility and Sharpe, annual returns, stress-period comparisons and an optional paired block bootstrap.
+- **Risk & Performance Analysis** opens on drawdowns and shows crisis comparisons and hypothetical paired-block bootstrap outcomes below the main chart.
 - **Methodology & Transparency** explains the data, formulas and limitations.
 
 ## Run locally
 
-Use Python 3.12 and run these commands from the repository root.
+Use Python 3.12 and run these commands from the repository root. The dashboard uses Streamlit 1.67 or newer for programmatic tab navigation.
 
 ```bash
 uv venv --python 3.12
