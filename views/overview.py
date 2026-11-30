@@ -133,9 +133,7 @@ def render():
         yearly = M.calendar_returns(r.returns)
         _, be, *_ = U.robustness(**s.as_dict())
         ins = I.insights(t, yearly, r.w_held, s.w_min, s.w_max, r.turnover, s.cost_bps, be)
-        ui.insights(ins[:4])
-        with st.expander("More insights"):
-            ui.insights(ins[4:])
+        ui.insights(ins[:3])
 
     # ------------------------------------------------------------------ row 4: history of risk
     a, b = st.columns(2)
@@ -156,14 +154,16 @@ def render():
         if crisis:
             frame = yearly.loc[crisis, [S, B, C.MARKET]]
             fig = CH.bars(frame.set_axis([str(y) for y in crisis]), None, ".1%", height=240)
-            fig.update_traces(texttemplate="%{y:.1%}", textposition="outside", textfont=dict(size=11, color=CH.MUTED),
+            fig.update_traces(texttemplate="%{y:.1%}", textposition="outside", textfont=dict(size=10.5, color=CH.MUTED),
                               cliponaxis=False)
+            fig.update_yaxes(showticklabels=False, showgrid=False)
             CH.show(fig, "ov_crisis")
         else:
             st.caption("None of the crisis years 2008, 2020 or 2022 is inside the selected sample.")
 
     # ------------------------------------------------------------------ summary + export
-    with st.expander("Investment summary and downloadable snapshot"):
+    with st.expander("More insights, investment summary and downloadable snapshot"):
+        ui.insights(ins[3:])
         summary = I.overview_summary(t)
         for q, ans in summary.items():
             ui.html(f"<div class='bi-ins'><div class='c'>{q}</div><div class='b' style='color:{ui.INK}'>{ans}</div></div>")

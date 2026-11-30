@@ -166,6 +166,29 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 .bi-disc {{ font-size: 12px; color: var(--muted); border-left: 2px solid var(--border); padding: 2px 0 2px 10px; }}
 @media (max-width: 1100px) {{ .bi-steps {{ grid-template-columns: repeat(2, 1fr); }} .bi-kpi .v {{ font-size: 24px; }} }}
 @media (max-width: 640px) {{ .block-container {{ padding: 0.6rem 0.9rem 2rem; }} .bi-steps {{ grid-template-columns: 1fr; }} }}
+/* ---- polish: spacing, tables, controls, equal-height cards ---- */
+.stApp [data-testid="stMarkdownContainer"]:has(.bi-kpi, .bi-ch, .bi-rows, .bi-wrap, .bi-legend, .bi-steps,
+  .bi-title, .bi-subtitle, .bi-chip, .bi-table, .bi-big, .bi-mini, .bi-ins, .bi-disc, .bi-bar, .bi-brand, .bi-org,
+  .bi-rule, .bi-nav-active, .bi-section) {{ margin-bottom: 0 !important; }}
+.bi-subtitle {{ margin-bottom: 4px; }}
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:only-child:has(> [class*="st-key-card"]) {{ flex: 1 1 auto; }}
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:only-child > [class*="st-key-card"] {{ height: 100%; }}
+.stApp table.bi-table, .stApp table.bi-table th, .stApp table.bi-table td, .stApp table.bi-table tr {{
+  border: none !important; background: transparent !important; }}
+.stApp table.bi-table thead th {{ border-bottom: 1px solid var(--border) !important; }}
+.stApp table.bi-table tbody td {{ border-bottom: 1px solid #F2F2F2 !important; }}
+.stApp table.bi-table tbody tr:last-child td {{ border-bottom: none !important; }}
+.stApp table.bi-table {{ margin: 4px 0 0 0; }}
+.bi-ch {{ margin-bottom: 6px; }}
+[data-testid="stButtonGroup"] [role="radiogroup"] {{ background: var(--subtle); border-radius: 9px; padding: 2px; gap: 2px; }}
+[data-testid="stButtonGroup"] button[data-variant="segmented_control"] {{ min-height: 26px !important; height: 26px; padding: 0 11px !important;
+  border: none !important; border-radius: 7px !important; background: transparent !important; box-shadow: none !important; }}
+[data-testid="stButtonGroup"] button[data-variant="segmented_control"] p {{ font-size: 12px !important; color: var(--muted) !important; }}
+[data-testid="stButtonGroup"] button[data-variant="segmented_control"][aria-checked="true"] {{ background: var(--card) !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.08) !important; }}
+[data-testid="stButtonGroup"] button[data-variant="segmented_control"][aria-checked="true"] p {{ color: var(--ink) !important; font-weight: 500; }}
+.bi-kpi .v {{ font-size: 27px; }}
+.bi-kpi .s {{ gap: 6px; }}
 </style>
 """
 
@@ -182,16 +205,20 @@ def html(s):
 
 
 # ----------------------------------------------------------------------------- formatting
+def _minus(t):
+    return t.replace("-", "−")
+
+
 def pct(x, d=2, sign=False):
     if x is None or pd.isna(x):
         return "N/A"
-    return f"{x:+.{d}%}" if sign else f"{x:.{d}%}"
+    return _minus(f"{x:+.{d}%}" if sign else f"{x:.{d}%}")
 
 
 def num(x, d=3, sign=False):
     if x is None or pd.isna(x):
         return "N/A"
-    return f"{x:+.{d}f}" if sign else f"{x:.{d}f}"
+    return _minus(f"{x:+.{d}f}" if sign else f"{x:.{d}f}")
 
 
 def usd(x, d=0):
@@ -199,7 +226,7 @@ def usd(x, d=0):
 
 
 def pp(x, d=2):
-    return "N/A" if x is None or pd.isna(x) else f"{x * 100:+.{d}f} pp"
+    return "N/A" if x is None or pd.isna(x) else _minus(f"{x * 100:+.{d}f} pp")
 
 
 # ----------------------------------------------------------------------------- layout pieces
