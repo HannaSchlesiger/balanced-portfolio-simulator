@@ -6,6 +6,14 @@ import streamlit as st
 import assignment_model as model
 
 COLORS = {model.STRATEGY: "#235CC8", model.BENCHMARK: "#168064", model.EQUITY: "#66768A"}
+DEFAULTS = (model.COST_BPS, round(model.FLOOR * 100), round(model.CAP * 100))
+SCENARIOS = {
+    "Notebook defaults": DEFAULTS,
+    "No trading costs": (0, DEFAULTS[1], DEFAULTS[2]),
+    "Higher trading costs": (50, DEFAULTS[1], DEFAULTS[2]),
+    "Narrower equity range": (DEFAULTS[0], 30, 50),
+}
+CHART_VIEWS = ("Growth", "Drawdown", "Calendar years")
 PERCENT_ROWS = {
     "Annualized average return", "CAGR", "Annualized volatility", "Maximum drawdown",
     "Jensen’s alpha", "Annualized active return", "Annualized tracking error",
@@ -37,7 +45,9 @@ def chart(frame, key, y_title, percent=False, bars=False):
         if bars:
             fig.add_bar(**fields)
         else:
-            fig.add_scatter(**fields, mode="lines", line_color=COLORS.get(name))
+            fig.add_scatter(**fields, mode="lines",
+                            line=dict(color=COLORS.get(name), width=3 if name == model.STRATEGY else 2,
+                                      dash="dot" if name == model.EQUITY else "solid"))
     fig.update_layout(template="plotly_white", height=370, barmode="group", hovermode="x unified",
                       legend=dict(orientation="h", y=1.02), margin=dict(l=12, r=16, t=35, b=12),
                       yaxis_title=y_title, yaxis_tickformat=".0%" if percent else None,
@@ -47,25 +57,59 @@ def chart(frame, key, y_title, percent=False, bars=False):
     st.plotly_chart(fig, key=key, width="stretch", config={"displaylogo": False})
 
 
-def sidebar():
-    st.session_state.setdefault("cost", model.COST_BPS)
-    st.session_state.setdefault("floor", int(model.FLOOR * 100))
-    st.session_state.setdefault("cap", int(model.CAP * 100))
-    with st.sidebar:
-        st.header("Explore assumptions")
-        cost = st.slider("Trading cost per dollar traded", 0, 100,
-                         format="%d bps", key="cost",
-                         help="Charged on both purchases and sales for both portfolios.")
-        floor = st.slider("Minimum equity weight", 0, 40, step=5, format="%d%%", key="floor")
-        cap = st.slider("Maximum equity weight", 40, 100, step=5, format="%d%%", key="cap")
-        st.button("Restore notebook defaults", on_click=reset, width="stretch")
-        st.caption("USD · Monthly returns · Fixed 40/60 benchmark")
-    return cost, floor / 100, cap / 100
+def apply_scenario(settings):
+    st.session_state.update(zip(("cost", "floor", "cap"), settings))
 
 
-def reset():
-    st.session_state.update(cost=model.COST_BPS, floor=int(model.FLOOR * 100),
-                            cap=int(model.CAP * 100))
+def scenario_controls():
+    for key, value in zip(("cost", "floor", "cap"), DEFAULTS):
+        st.session_state.setdefault(key, value)
+    controls = st.columns(len(SCENARIOS))
+    for column, (name, settings) in zip(controls, SCENARIOS.items()):
+        column.button(name, on_click=apply_scenario, args=(settings,), width="stretch",
+                      type="primary" if settings == active_settings() else "secondary")
+    with st.expander("Fine-tune assumptions"):
+        left, middle, right = st.columns(3)
+        left.slider("Trading cost per dollar traded", 0, 100, format="%d bps", key="cost",
+                    help="Charged on purchases and sales for both portfolios.")
+        middle.slider("Minimum equity weight", 0, 40, step=5, format="%d%%", key="floor")
+        right.slider("Maximum equity weight", 40, 100, step=5, format="%d%%", key="cap")
+    return active_settings()
+
+
+def active_settings():
+    return st.session_state.cost, st.session_state.floor, st.session_state.cap
+
+
+def comparison_cards(perf):
+    strategy, benchmark = perf[model.STRATEGY], perf[model.BENCHMARK]
+    metrics = [
+        ("Growth of $1", "Ending wealth per $1", "${:.2f}"),
+        ("Annual growth", "CAGR", "{:.1%}"),
+        ("Deepest month-end loss", "Maximum drawdown", "{:.1%}"),
+    ]
+    for column, (title, key, formatter) in zip(st.columns(3), metrics):
+        with column.container(border=True):
+            st.metric(title, formatter.format(strategy[key]))
+            st.caption(f"Fixed 40/60 · {formatter.format(benchmark[key])}")
+
+
+def history_chart(returns, wealth):
+    st.subheader("Explore the historical comparison")
+    left, right = st.columns([3, 2])
+    view = left.segmented_control("Chart view", CHART_VIEWS, default="Growth",
+                                  label_visibility="collapsed") or "Growth"
+    show_spy = right.toggle("Show SPY for context", value=False)
+    columns = [model.STRATEGY, model.BENCHMARK] + ([model.EQUITY] if show_spy else [])
+    wealth = wealth[columns]
+    if view == "Growth":
+        chart(wealth, "wealth", "Value of $1")
+    elif view == "Drawdown":
+        chart(wealth / wealth.cummax() - 1, "drawdown", "Decline from peak", percent=True)
+    else:
+        annual = (1 + returns[columns]).groupby(returns.index.year).prod() - 1
+        chart(annual.set_axis(annual.index.astype(str)), "annual", "Return", percent=True, bars=True)
+        st.caption("The first and last years show partial-year returns.")
 
 
 def methodology(reference):
@@ -139,44 +183,36 @@ def explain(perf, relative):
 
 def main():
     st.set_page_config(page_title="BalanceInvest", layout="wide")
-    cost, lower, upper = sidebar()
     st.title("BalanceInvest")
-    st.markdown("#### A volatility-managed 40/60 portfolio")
-    st.caption("2270 Financial Modeling · SPY + IEI · U.S. dollars")
+    st.markdown("A volatility-managed portfolio compared with a fixed 40% stocks / 60% Treasuries mix.")
+    st.subheader("Try a scenario")
+    cost, floor, cap = scenario_controls()
+    name = next((name for name, settings in SCENARIOS.items() if settings == (cost, floor, cap)), "Custom")
+    st.caption(f"**{name}** · {cost} bps trading cost · {floor}–{cap}% strategy equity range")
     try:
         with st.spinner("Loading ETF, VIX and Treasury bill data…"):
             inputs = market_data()
-            returns, weights, _ = model.simulate(inputs, cost, lower, upper)
+            returns, weights, _ = model.simulate(inputs, cost, floor / 100, cap / 100)
     except Exception:
         st.error("The historical data could not be loaded or validated. Please retry shortly.")
         return
     wealth = model.wealth_path(returns)
     perf = pd.DataFrame({name: model.performance(returns[name], inputs.risk_free) for name in returns})
     relative = model.relative_metrics(returns[model.STRATEGY], returns[model.BENCHMARK], inputs.risk_free)
-    st.caption(f"{returns.index[0]:%b %Y} to {returns.index[-1]:%b %Y} · {len(returns)} monthly returns · "
-               f"{cost} bps per dollar traded")
+    st.caption(f"{returns.index[0]:%b %Y} to {returns.index[-1]:%b %Y} · "
+               f"{len(returns)} monthly returns · USD")
+    comparison_cards(perf)
     performance_tab, risk_tab, allocation_tab, method_tab = st.tabs(
         ["Performance", "Risk & interpretation", "Allocation", "Methodology"])
     with performance_tab:
-        selected = perf[model.STRATEGY]
-        cols = st.columns(3)
-        cols[0].metric("Ending wealth per $1", f"${selected['Ending wealth per $1']:.2f}")
-        cols[1].metric("Annualized volatility", display(selected["Annualized volatility"]))
-        cols[2].metric("Sharpe ratio", display(selected["Sharpe ratio"], False))
-        st.subheader("Growth of $1")
-        chart(wealth, "wealth", "Value of $1")
-        st.subheader("Performance measures")
-        table(perf)
-        st.subheader("Calendar-year returns")
-        years = (1 + returns).groupby(returns.index.year).prod() - 1
-        chart(years.set_axis(years.index.astype(str)), "annual", "Return", percent=True, bars=True)
-        st.caption("The first and last calendar years contain partial-year returns.")
+        history_chart(returns, wealth)
+        with st.expander("All performance metrics"):
+            table(perf)
     with risk_tab:
-        st.subheader("Month-end drawdown")
-        chart(wealth / wealth.cummax() - 1, "drawdown", "Decline from peak", percent=True)
-        st.subheader("Strategy relative to fixed 40/60")
-        table(pd.DataFrame({model.STRATEGY: relative}))
+        st.subheader("How did the strategy compare?")
         explain(perf, relative)
+        with st.expander("Benchmark-relative metrics"):
+            table(pd.DataFrame({model.STRATEGY: relative}))
     with allocation_tab:
         st.subheader("Equity weight held each month")
         st.metric("Average strategy equity weight", display(weights.mean()))
