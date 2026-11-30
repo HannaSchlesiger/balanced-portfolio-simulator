@@ -52,6 +52,17 @@ ratios with a zero denominator return N/A instead of dividing by zero (never tri
 - Responsive layout on small screens was not tested in detail.
 - No student review of the new code has been recorded yet.
 
+## UI/UX redesign (30 Nov 2026, Claude Code)
+
+The interface was redesigned (monochrome design system in `views/ui.py`, chart theme in `src/charts.py`, two-level
+header in `views/nav.py`, all pages restyled; robustness moved into a tab of Risk Analytics; a crisis explorer and
+deterministic overview insights were added). On the group's request, the app no longer mentions the group notebook;
+the Methodology check is now called "Reproducibility check". The calculation modules (`src/data.py`, `portfolio.py`,
+`metrics.py`, `robustness.py`, `simulation.py`, `config.py`) were not changed. Checks run afterwards: `pytest` 50 passed;
+all seven pages rendered headlessly for the official case, a custom scenario and invalid input; the reproducibility
+check reported 31/31 matches; pages inspected in a browser at 1280, 1440 and 1920 px and on a 375 px phone viewport.
+No design reference image was received, so the layout follows the written brief only.
+
 ## Proposed disclosure text (for the group to review and amend truthfully)
 
 > We used generative AI as a coding assistant for the optional app. OpenAI Codex built the first Streamlit

@@ -1,12 +1,18 @@
 [theme]
 base = "light"
-primaryColor = "#257A74"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F1F6F6"
-textColor = "#102842"
-font = "sans serif"
-borderColor = "#D8E4E8"
+primaryColor = "#171717"
+backgroundColor = "#FAFAFA"
+secondaryBackgroundColor = "#F5F5F5"
+textColor = "#171717"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap, sans-serif"
+borderColor = "#E8E8E8"
 showWidgetBorder = true
+baseRadius = "0.6rem"
+linkColor = "#171717"
+
+[client]
+toolbarMode = "viewer"
+showSidebarNavigation = false
 
 [browser]
 gatherUsageStats = false

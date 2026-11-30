@@ -29,16 +29,15 @@ For risk-averse US investors with a long horizon, particularly those approaching
 
 | Page | What it shows |
 |---|---|
-| Investment Overview | Proposition, client, KPIs vs benchmark, growth of $1, auto-generated summary, downloadable snapshot |
-| Strategy & Allocation | Formula, decision timeline, VIX allocation simulator, allocation and VIX history, limit-binding frequency, turnover |
-| Performance Analytics | All required measures (avg. return, volatility, Sharpe, alpha, beta, IR) + CAGR, MDD, TE, both IRs, alpha t-stat, each interpreted; calendar years; rolling 36-month measures |
-| Risk & Crisis Analysis | Underwater chart, drawdown episodes, daily drawdowns, notebook crisis years, app-defined stress windows |
-| Interactive Scenario Lab | Base/min/max weights, costs, dates, signal timing, investment amount, presets, matched static benchmark, CSV/JSON exports |
-| Robustness & Costs | Cost sensitivity and breakeven, signal timing, 0–100% limits, fixed-mix diagnostic, limits grid, 1994–2026 VFITX check |
-| Monte Carlo Outlook | 10,000-path paired 12-month block bootstrap (seed 2270): fan chart, end-value and drawdown distributions |
-| Methodology & Transparency | Data, formulas, safeguards, limitations, and a live **notebook consistency check** |
+| Overview | Five KPIs vs the benchmark, performance chart (growth of $1 or USD, linear/log), holdings with the latest target weights, allocation, risk dashboard, generated insights, drawdown history, crisis years |
+| Strategy | Thesis, client, assets, the rule, mandate constraints, rebalancing timeline, VIX allocation simulator, allocation and VIX history |
+| Performance | All required measures (avg. return, volatility, Sharpe, alpha, beta, IR) plus CAGR, MDD, TE, both IRs and the alpha t-stat, each interpreted; calendar years; relative wealth; rolling 36-month measures |
+| Risk Analytics | Drawdowns, deepest episodes, crisis years, stress windows, a **crisis explorer** (pick 2008, 2020, 2022 or a stress window), intramonth drawdowns; second tab: cost sensitivity and breakeven, signal timing, 0–100% limits, fixed-mix diagnostic, limits grid, 1994–2026 VFITX check |
+| Scenario Lab | Investment amount, base/min/max equity, costs, sample period, VIX signal timing (previous day, same day, one month old), presets, matched static benchmark; results vs the official rule and the 40/60 benchmark; CSV/JSON exports |
+| Outlook | 10,000-path paired 12-month block bootstrap (seed 2270) with adjustable horizon and amount: fan chart, end-value and drawdown distributions |
+| Methodology | Data, formulas, safeguards, limitations and a live reproducibility check |
 
-An **Academic view** toggle (sidebar) adds formulas, sample sizes and conventions; calculations are identical.
+An **Academic view** toggle in the header adds formulas, sample sizes and conventions; calculations are identical.
 
 ## Run locally
 
@@ -63,7 +62,7 @@ If downloads fail behind a TLS-inspecting network (e.g. a university proxy), poi
 ## Code structure
 
 ```
-app.py                  navigation, layout, sidebar
+app.py                  page registry and navigation
 src/                    calculation engine (no Streamlit code except charts.py)
   config.py             notebook parameters (Section 1)
   data.py               Yahoo Finance / FRED downloads and validation (Section 2)
@@ -74,7 +73,7 @@ src/                    calculation engine (no Streamlit code except charts.py)
   interpretations.py    deterministic, data-driven explanations
   notebook_reference.py values printed in the notebook (used only for the consistency check)
   charts.py             Plotly styling
-views/                  one module per page
+views/                  one module per page; ui.py = design system (tokens, CSS, cards, tables), nav.py = header
 tests/                  engine vs notebook, look-ahead, costs, metrics, simulation
 archive/                earlier unrelated VT/BND prototype (not used)
 ```

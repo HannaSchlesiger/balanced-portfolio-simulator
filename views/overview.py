@@ -1,83 +1,180 @@
-"""Page 1 - Investment Overview: the whole proposition in 30 seconds."""
+"""Overview: the whole investment proposition on one screen."""
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 from src import charts as CH
 from src import config as C
 from src import interpretations as I
+from src import metrics as M
+from src.portfolio import select_signal
 from views import common as U
+from views import ui
+
+S, B = C.STRATEGY, C.BENCHMARK
 
 
 def render():
     s = U.checked_scenario()
     r = U.run(s)
     t = U.perf_table(s)
-    U.page_header("Investment Overview",
-                  "A volatility-managed 40/60 portfolio for risk-averse US investors approaching retirement.")
-    U.scenario_banner(s)
+    d = U.market()
+    initial = st.session_state.initial
+    wealth = r.wealth
 
-    left, right = st.columns([1.35, 1])
-    with left:
-        st.markdown(
-            "**The idea.** Hold US large-cap stocks (SPY) and intermediate US Treasuries (IEI). Each month-end, "
-            "set the stock weight to 40% × *normal VIX* ÷ *current VIX*, kept between 20% and 60%. "
-            "When markets are calm the portfolio holds a little more equity; when expected volatility "
-            "spikes it holds less. The rest goes to Treasuries.\n\n"
-            "**Objective.** A smoother path and smaller worst-case losses than a static 40/60 portfolio, "
-            "accepting that this may cost some return.")
-    with right:
-        with st.container(border=True):
-            facts = {
-                "Target investor": "Risk-averse US investor, long horizon, near retirement",
-                "Assets": "SPY (S&P 500) · IEI (3–7y US Treasuries), USD",
-                "Benchmark": "Fixed 40% SPY / 60% IEI, rebalanced monthly, same costs",
-                "Sample": f"{pd.Timestamp(s.start):%b %Y} – {pd.Timestamp(s.end):%b %Y} · {len(r.returns)} monthly returns",
-                "Rebalancing": "Monthly, at the last close of the month",
-                "Assumptions": f"Limits {s.w_min:.0%}–{s.w_max:.0%} · base {s.base:.0%} · {s.cost_bps:g} bp per unit traded",
-            }
-            st.markdown("\n".join(f"- **{k}:** {v}" for k, v in facts.items()))
+    head_l, head_r = st.columns([3, 2], vertical_alignment="bottom")
+    with head_l:
+        ui.page_title("Portfolio overview",
+                      "Volatility-managed 40/60 · SPY and IEI · for risk-averse US investors approaching retirement")
+    with head_r:
+        ui.html(f"<div style='text-align:right'>{ui.scenario_chip(s.is_official(), s.describe())}</div>")
 
-    st.markdown("## Key results, net of trading costs")
-    rows = [("Average return (ann.)", "Avg. return p.a.", False, U.pct),
-            ("Geometric return (CAGR)", "CAGR", False, U.pct),
-            ("Volatility (ann.)", "Volatility p.a.", True, U.pct),
-            ("Sharpe ratio", "Sharpe ratio", False, U.num),
-            ("Max drawdown", "Max drawdown", False, U.pct),
-            ("Value of $1 at end", "$1 grows to", False, lambda x: f"${x:.2f}")]
-    for col, (key, label, inverse, f) in zip(st.columns(6), rows):
-        sv, bv = t.loc[key, C.STRATEGY], t.loc[key, C.BENCHMARK]
-        diff = sv - bv
-        delta = f"{diff:+.3f}" if f is U.num or key == "Value of $1 at end" else f"{diff * 100:+.2f} pp"
-        U.kpi(col, label, f(sv), f"Benchmark 40/60: {f(bv)}", delta=delta, inverse=inverse,
-              help=I.METRIC_HELP[key])
+    # ------------------------------------------------------------------ row 1: KPIs
+    g = lambda k, c=S: t.loc[k, c]
+    fv_s, fv_b = initial * g("Value of $1 at end"), initial * g("Value of $1 at end", B)
+    ui.kpi_row([
+        dict(label="Final portfolio value", value=ui.usd(fv_s), delta=f"{'+' if fv_s >= fv_b else '−'}{ui.usd(abs(fv_s - fv_b))}",
+             good=fv_s >= fv_b, sub=f"Benchmark {ui.usd(fv_b)}",
+             tip=f"{ui.usd(initial)} invested at the {wealth.index[0]:%b %Y} month-end, net of trading costs."),
+        dict(label="Annualized return (CAGR)", value=ui.pct(g("Geometric return (CAGR)")),
+             delta=ui.pp(g("Geometric return (CAGR)") - g("Geometric return (CAGR)", B)),
+             good=g("Geometric return (CAGR)") >= g("Geometric return (CAGR)", B),
+             sub=f"Arithmetic {ui.pct(g('Average return (ann.)'))}",
+             tip="CAGR = compound growth rate actually earned. Arithmetic = 12 × mean monthly return."),
+        dict(label="Annualized volatility", value=ui.pct(g("Volatility (ann.)")),
+             delta=ui.pp(g("Volatility (ann.)") - g("Volatility (ann.)", B)),
+             good=g("Volatility (ann.)") <= g("Volatility (ann.)", B), sub=f"Benchmark {ui.pct(g('Volatility (ann.)', B))}",
+             tip="√12 × standard deviation of monthly returns. Lower is better for this client."),
+        dict(label="Sharpe ratio", value=ui.num(g("Sharpe ratio")),
+             delta=ui.num(g("Sharpe ratio") - g("Sharpe ratio", B), sign=True),
+             good=g("Sharpe ratio") >= g("Sharpe ratio", B), sub=f"Benchmark {ui.num(g('Sharpe ratio', B))}",
+             tip="Annualized excess return over 3-month T-bills ÷ annualized volatility of excess returns."),
+        dict(label="Maximum drawdown", value=ui.pct(g("Max drawdown")),
+             delta=ui.pp(g("Max drawdown") - g("Max drawdown", B)),
+             good=g("Max drawdown") >= g("Max drawdown", B), sub=f"Benchmark {ui.pct(g('Max drawdown', B))}",
+             tip="Largest fall from a previous peak on month-end values. A smaller loss is better."),
+    ])
 
-    st.markdown("## Growth of $1")
-    c1, c2 = st.columns([3, 1])
-    with c2:
-        show_spy = st.toggle("Show SPY for context", value=False)
-        log = st.toggle("Logarithmic axis", value=False)
-    cols = [C.STRATEGY, C.BENCHMARK] + ([C.MARKET] if show_spy else [])
-    with c1:
-        st.caption("All series start at exactly 1 at the month-end before the first return.")
-    CH.lines(r.wealth[cols], "Value of $1 invested", ".2f", key="ov_wealth", height=400, log=log)
+    # ------------------------------------------------------------------ row 2: performance + holdings
+    left, right = st.columns([2, 1])
+    with left, ui.card("perf"):
+        tot_s, tot_b = wealth[S].iloc[-1] - 1, wealth[B].iloc[-1] - 1
+        ui.card_header("Performance vs. benchmark",
+                       f"Net of trading costs · {wealth.index[0]:%b %Y} – {wealth.index[-1]:%b %Y}",
+                       pills=[f"Alpha <b>{ui.pct(g('Alpha (ann.)'), sign=True)}</b> p.a.",
+                              f"Sharpe <b>{ui.num(g('Sharpe ratio'))}</b>"])
+        with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+            st.markdown(
+                f"<div class='bi-legend'><span><i style='border-top:2px solid {CH.INK}'></i>Strategy"
+                f"<b>{ui.pct(tot_s, 1, sign=True)}</b></span><span><i style='border-top:2px dashed {CH.FAINT}'></i>"
+                f"Benchmark 40/60<b>{ui.pct(tot_b, 1, sign=True)}</b></span></div>", unsafe_allow_html=True)
+            st.space("stretch")
+            view = st.segmented_control("View", ["Growth of $1", "Value (USD)"], default="Growth of $1",
+                                        key="ov_view", label_visibility="collapsed")
+            scale = st.segmented_control("Scale", ["Linear", "Log"], default="Linear", key="ov_scale",
+                                         label_visibility="collapsed")
+        show_spy = st.session_state.get("ov_spy", False)
+        cols = [S, B] + ([C.MARKET] if show_spy else [])
+        frame = wealth[cols] * (initial if view == "Value (USD)" else 1)
+        fmt = "$,.0f" if view == "Value (USD)" else ".2f"
+        fig = CH.lines(frame, None, fmt, height=292, log=(scale == "Log"), legend=False)
+        CH.show(fig, "ov_wealth")
+        st.toggle("Show SPY (context only)", key="ov_spy")
 
-    st.markdown("## Investment summary")
-    st.caption("Generated from the results above; the text changes when the assumptions change.")
-    summary = I.overview_summary(t)
+    with right, ui.card("hold"):
+        last = pd.Timestamp(s.end)
+        last_day = d.vix_daily.loc[f"{last:%Y-%m}"].index[-1]
+        w_now = float(r.w_target.iloc[-1])
+        ui.card_header("Portfolio holdings", f"Target set at the {last_day:%d %b %Y} close")
+        rows = [("SPY", "SPDR S&P 500 ETF", "US equities", w_now, C.W_BASE),
+                ("IEI", "iShares 3–7 Year Treasury", "US Treasury bonds", 1 - w_now, 1 - C.W_BASE)]
+        body = "".join(
+            f"<tr><td><div class='bi-asset'><span class='bi-tk'>{tk}</span><div><div class='n'>{tk}</div>"
+            f"<div class='d'>{cls}</div></div></div></td>"
+            f"<td class='r'>{w:.1%}<div style='margin-top:5px'>{ui.bar(w)}</div></td>"
+            f"<td class='r m'>{wb:.0%}<div style='margin-top:5px'>{ui.bar(wb, grey=True)}</div></td></tr>"
+            for tk, name, cls, w, wb in rows)
+        ui.html("<table class='bi-table'><thead><tr><th>Asset</th><th class='r'>Portfolio</th>"
+                f"<th class='r'>Benchmark</th></tr></thead><tbody>{body}</tbody></table>")
+        sig_now = float(select_signal(d, s.signal).loc[last])
+        ui.rows([
+            ("VIX signal", f"observed before the {last_day:%d %b %Y} close", f"{sig_now:.2f}",
+             f"reference {r.vix_ref:.2f}"),
+            ("Average equity exposure", f"{pd.Timestamp(s.start):%b %Y} – {last:%b %Y}", ui.pct(r.w_held.mean(), 1),
+             f"benchmark {C.W_BASE:.0%}"),
+            ("Rebalancing", "both portfolios", "Monthly", "last close of month"),
+        ])
+        st.caption("Historical backtest data, not live market prices.")
+
+    # ------------------------------------------------------------------ row 3: allocation, risk, intelligence
+    a, b, c = st.columns(3)
+    with a, ui.card("alloc"):
+        ui.card_header("Allocation", "SPY weight held each month")
+        ui.html(f"<div style='display:flex;align-items:baseline;gap:10px'><span class='bi-big'>{w_now:.1%}</span>"
+                f"<span style='font-size:12px;color:{ui.MUTED}'>equity · next month's target</span></div>")
+        CH.area(r.w_held.rename("SPY weight"), key="ov_alloc", height=205, ref=C.W_BASE)
+        ui.html(f"<div class='bi-mini'><span>SPY<b>{w_now:.1%}</b></span><span>IEI<b>{1 - w_now:.1%}</b></span>"
+                f"<span>Limits<b>{s.w_min:.0%}–{s.w_max:.0%}</b></span><span>Benchmark<b>{C.W_BASE:.0%} / "
+                f"{1 - C.W_BASE:.0%}</b></span></div>")
+    with b, ui.card("risk"):
+        ui.card_header("Risk dashboard", "Strategy · benchmark 40/60 below")
+        to = r.turnover
+        ui.rows([
+            ("Maximum drawdown", "month-end values", ui.pct(g("Max drawdown")), ui.pct(g("Max drawdown", B))),
+            ("Annualized volatility", None, ui.pct(g("Volatility (ann.)")), ui.pct(g("Volatility (ann.)", B))),
+            ("Beta", "vs 40/60, not annualized", ui.num(g("Beta"), 2), "1.00"),
+            ("Tracking error", "annualized", ui.pct(g("Tracking error (ann.)")), "—"),
+            ("Information ratio", "tracking-error version",
+             ui.signed(g("Information ratio (tracking error)"), ui.num(g("Information ratio (tracking error)"), 3, True)), "—"),
+            ("Turnover", "two-sided, per year", f"{12 * to[S].mean():.0%}", f"{12 * to[B].mean():.0%}"),
+        ])
+    with c, ui.card("intel"):
+        ui.card_header("Investment intelligence", "Generated from this backtest")
+        yearly = M.calendar_returns(r.returns)
+        _, be, *_ = U.robustness(**s.as_dict())
+        ins = I.insights(t, yearly, r.w_held, s.w_min, s.w_max, r.turnover, s.cost_bps, be)
+        ui.insights(ins[:4])
+        with st.expander("More insights"):
+            ui.insights(ins[4:])
+
+    # ------------------------------------------------------------------ row 4: history of risk
     a, b = st.columns(2)
-    for i, (q, ans) in enumerate(summary.items()):
-        (a if i % 2 == 0 else b).markdown(f"<div class='bi-qa'><b>{q}</b><br>{ans}</div>", unsafe_allow_html=True)
+    with a, ui.card("dd"):
+        ui.card_header("Drawdown history", "Decline from the previous peak, month-end values")
+        dd = M.drawdown_series(wealth[[S, B]])
+        fig = go.Figure()
+        for n in (B, S):
+            fig.add_scatter(x=dd.index, y=dd[n], name=n, mode="lines",
+                            line=dict(color=CH.color(n), width=CH.WIDTH[n], dash=CH.dash(n)),
+                            fill="tozeroy" if n == S else None, fillcolor="rgba(220,38,38,0.06)",
+                            hovertemplate="%{y:.1%}<extra>" + n + "</extra>")
+        CH.layout(fig, None, ".0%", height=240)
+        CH.show(fig, "ov_dd")
+    with b, ui.card("crisis"):
+        ui.card_header("Crisis years", "Calendar-year returns in the main stress episodes")
+        crisis = [y for y in (2008, 2020, 2022) if y in yearly.index]
+        if crisis:
+            frame = yearly.loc[crisis, [S, B, C.MARKET]]
+            fig = CH.bars(frame.set_axis([str(y) for y in crisis]), None, ".1%", height=240)
+            fig.update_traces(texttemplate="%{y:.1%}", textposition="outside", textfont=dict(size=11, color=CH.MUTED),
+                              cliponaxis=False)
+            CH.show(fig, "ov_crisis")
+        else:
+            st.caption("None of the crisis years 2008, 2020 or 2022 is inside the selected sample.")
 
-    with st.expander("Investment snapshot (download for the presentation or prospectus)"):
-        snap = snapshot_md(s, r, t, summary)
-        st.markdown(snap)
-        st.download_button("Download snapshot (.md)", snap, "balanceinvest_snapshot.md", "text/markdown")
+    # ------------------------------------------------------------------ summary + export
+    with st.expander("Investment summary and downloadable snapshot"):
+        summary = I.overview_summary(t)
+        for q, ans in summary.items():
+            ui.html(f"<div class='bi-ins'><div class='c'>{q}</div><div class='b' style='color:{ui.INK}'>{ans}</div></div>")
+        st.download_button("Download snapshot (.md)", snapshot_md(s, r, t, summary), "balanceinvest_snapshot.md",
+                           "text/markdown")
 
     U.academic_note(
-        f"Sample size T = {len(r.returns)} months. Annualization: mean × 12, std × √12. "
-        f"Reference VIX = {r.vix_ref:.2f} (mean of {C.VIX_REF_START[:4]}–{C.VIX_REF_END[:4]} monthly signals). "
-        "Wealth index starts at 1 at the month-end preceding the first return; trading costs are deducted "
-        "in the month in which the trade happens; initial purchase cost is ignored for both portfolios.")
+        f"Sample T = {len(r.returns)} months. Annualization: mean × 12, std × √12. Reference VIX = {r.vix_ref:.2f} "
+        f"(mean of {C.VIX_REF_START[:4]}–{C.VIX_REF_END[:4]} monthly signals). Wealth starts at 1 at the month-end "
+        "before the first return; costs are charged in the month of the trade; the initial purchase is ignored for "
+        "both portfolios. Holdings show the target decided at the last month-end of the sample.")
 
 
 def snapshot_md(s, r, t, summary):

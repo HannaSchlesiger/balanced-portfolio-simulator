@@ -196,3 +196,65 @@ def mc_sentences(summary, ahead, dd_label):
         f"The 5th-percentile outcome is {s['5th percentile (bad case)']:.2f} vs {b['5th percentile (bad case)']:.2f} per $1; "
         f"the median is {s['Median value of $1']:.2f} vs {b['Median value of $1']:.2f}.",
     ]
+
+
+def insights(t, yearly, w_held, w_min, w_max, turnover, cost_bps, be):
+    """Overview 'Investment intelligence': (category, headline, body) tuples from the backtest only.
+
+    t: performance table; yearly: calendar-year returns; w_held: SPY weight held; turnover: DataFrame
+    (Strategy, Benchmark); be: breakeven result from robustness.breakeven_cost.
+    """
+    out = []
+    dd_s, dd_b = t.loc["Max drawdown", S], t.loc["Max drawdown", B]
+    if 2008 in yearly.index:
+        y_s, y_b = yearly.loc[2008, S], yearly.loc[2008, B]
+        body = (f"Worst month-end loss {abs(dd_s):.1%} vs {abs(dd_b):.1%} for the 40/60 benchmark. In 2008 the "
+                f"strategy returned {y_s:.1%} against {y_b:.1%}.")
+    else:
+        body = f"Worst month-end loss {abs(dd_s):.1%} vs {abs(dd_b):.1%} for the 40/60 benchmark in this sample."
+    head = ("Shallower drawdowns than the benchmark" if dd_s > dd_b else "Deeper drawdowns than the benchmark")
+    out.append(("Downside protection", head, body))
+
+    d = t.loc["Return difference (ann.)", S]
+    ir = t.loc["Information ratio (tracking error)", S]
+    head = f"{'Trails' if d < 0 else 'Leads'} the benchmark by {abs(d) * 100:.2f} pp a year"
+    out.append(("Relative performance", head,
+                f"$1 grew to {t.loc['Value of $1 at end', S]:.2f} vs {t.loc['Value of $1 at end', B]:.2f}. "
+                f"Tracking-error information ratio {ir:+.3f}: the case for the strategy is risk, not return."
+                if d < 0 else
+                f"$1 grew to {t.loc['Value of $1 at end', S]:.2f} vs {t.loc['Value of $1 at end', B]:.2f}; "
+                f"information ratio {ir:+.3f}."))
+
+    sh_s, sh_b, tstat = t.loc["Sharpe ratio", S], t.loc["Sharpe ratio", B], t.loc["t-stat of alpha", S]
+    sig = "not statistically significant" if _ok(tstat) and abs(tstat) < 2 else "statistically significant"
+    out.append(("Risk-adjusted return",
+                f"Sharpe ratio {sh_s:.3f} vs {sh_b:.3f}",
+                f"Alpha {t.loc['Alpha (ann.)', S]:+.2%} a year with beta {t.loc['Beta', S]:.2f}; "
+                f"t-statistic {tstat:.2f}, {sig}."))
+
+    at_min = (w_held <= w_min + 1e-12).mean()
+    at_max = (w_held >= w_max - 1e-12).mean()
+    out.append(("Volatility regimes",
+                f"Equity averaged {w_held.mean():.1%}, between {w_held.min():.0%} and {w_held.max():.0%}",
+                f"At the {w_min:.0%} floor in {at_min:.0%} of months and at the {w_max:.0%} cap in {at_max:.0%}. "
+                "Cutting equity after VIX spikes can also mean missing sharp rebounds."))
+
+    to_s, to_b = 12 * turnover[S].mean(), 12 * turnover[B].mean()
+    if be is None:
+        be_txt = "The Sharpe advantage survives every cost up to 100 bp."
+    elif be[0] == "already_below":
+        be_txt = "The Sharpe ratio is below the benchmark's even without costs."
+    else:
+        be_txt = f"The Sharpe advantage disappears at {be[0]} bp per unit traded."
+    out.append(("Transaction costs",
+                f"Turnover {to_s:.0%} a year vs {to_b:.0%}",
+                f"At {cost_bps:g} bp this costs about {to_s * cost_bps / 10_000:.2%} a year. {be_txt}"))
+
+    if 2022 in yearly.index:
+        out.append(("Key limitation", "No shelter when stocks and bonds fall together",
+                    f"In 2022 the strategy returned {yearly.loc[2022, S]:.1%} vs {yearly.loc[2022, B]:.1%}: "
+                    "moving into Treasuries does not help when rates rise."))
+    else:
+        out.append(("Key limitation", "One history, few crises",
+                    "Results rest on a single sample with few stress episodes; treat differences as uncertain."))
+    return out

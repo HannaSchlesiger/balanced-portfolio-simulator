@@ -60,7 +60,7 @@ def checked_scenario():
     if problems:
         for p in problems:
             st.error(p)
-        st.info("Fix the inputs in the Interactive Scenario Lab, or reset to the official base case.")
+        st.info("Fix the inputs in the Scenario Lab, or reset to the official base case.")
         st.button("Reset to official base case", on_click=reset_official, key="fix_reset")
         st.stop()
     return s
@@ -157,19 +157,13 @@ def long_history_results():
 
 # ---------------------------------------------------------------- UI helpers
 def page_header(title, subtitle=None):
-    st.markdown(f"<div class='bi-eyebrow'>BalanceInvest</div><h1 class='bi-title'>{title}</h1>",
-                unsafe_allow_html=True)
-    if subtitle:
-        st.markdown(f"<p class='bi-sub'>{subtitle}</p>", unsafe_allow_html=True)
+    from views import ui
+    ui.page_title(title, subtitle)
 
 
 def scenario_banner(s: P.Scenario):
-    if s.is_official():
-        st.markdown("<div class='bi-badge bi-official'>Official academic base case · matches notebook v5</div>",
-                    unsafe_allow_html=True)
-    else:
-        st.markdown(f"<div class='bi-badge bi-custom'>User-defined hypothetical scenario · {s.describe()}</div>",
-                    unsafe_allow_html=True)
+    from views import ui
+    ui.html(ui.scenario_chip(s.is_official(), s.describe()))
 
 
 def pct(x, d=2):
@@ -180,16 +174,16 @@ def num(x, d=3):
     return "N/A" if x is None or pd.isna(x) else f"{x:.{d}f}"
 
 
-def kpi(col, label, value, ref_text, delta=None, inverse=False, help=None):
-    with col.container(border=True):
-        st.metric(label, value, delta=delta, delta_color="inverse" if inverse else "normal", help=help)
-        st.caption(ref_text)
+_academic_count = {"n": 0}
 
 
 def academic_note(md):
+    """Extra technical detail, shown only in Academic view. Same calculations in both views."""
     if academic():
-        with st.container(border=True):
-            st.markdown("<span class='bi-acad'>ACADEMIC VIEW</span>", unsafe_allow_html=True)
+        _academic_count["n"] += 1
+        with st.container(key=f"card-acad-{_academic_count['n']}-{abs(hash(md)) % 10**8}"):
+            st.markdown("<span style='font-size:10.5px;letter-spacing:.08em;color:#A3A3A3;font-weight:500'>"
+                        "ACADEMIC VIEW</span>", unsafe_allow_html=True)
             st.markdown(md)
 
 
