@@ -29,11 +29,10 @@ STYLES = """
 .bi-brand {display:flex; gap:1rem; align-items:center; padding:.45rem 0 1.1rem;}
 .bi-brand h1 {font-size:clamp(1.75rem, 4vw, 2.45rem); padding:0; line-height:1.15;}
 .bi-brand p {margin:.3rem 0 0; color:#425B70; font-size:1rem;}
-.bi-mark {display:flex; align-items:flex-end; justify-content:center; gap:4px; background:#102842;
-          border-radius:11px; width:48px; height:48px; padding-bottom:13px; flex:0 0 48px;}
-.bi-mark i {width:5px; height:11px; background:#fff; border-radius:1px;}
-.bi-mark i:nth-child(2) {height:17px; background:#9AD4CA;}
-.bi-mark i:nth-child(3) {height:22px; background:#65B4A8;}
+.bi-mark {display:inline-flex; align-items:center; justify-content:center; vertical-align:.12em;
+          margin-left:.35em; width:.95em; height:.95em; border-radius:.22em; background:#102842;
+          color:#9AD4CA; font-size:.8em; line-height:1;}
+.bi-mark::before {content:"↗";}
 .bi-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));
           gap:.75rem; margin:.35rem 0 1rem;}
 .bi-card {background:#F4F8F8; border:1px solid #D8E4E8; border-radius:11px; padding:.85rem;
@@ -439,8 +438,7 @@ def main():
     st.set_page_config(page_title="BalanceInvest | Portfolio Research", layout="wide")
     st.html(STYLES + """
 <div class="bi-brand">
-  <span class="bi-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-  <div><h1>BalanceInvest</h1><p>Adaptive allocation. Disciplined risk management.</p></div>
+  <div><h1>BalanceInvest<span class="bi-mark" aria-hidden="true"></span></h1><p>Adaptive allocation. Disciplined risk management.</p></div>
 </div>
 """)
     try:
