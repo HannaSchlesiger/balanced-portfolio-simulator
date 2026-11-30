@@ -12,6 +12,8 @@ REFERENCE_START, REFERENCE_END = "1990-01-01", "2006-12-31"
 EQUITY, BOND, VIX = "SPY", "IEI", "^VIX"
 BASE, FLOOR, CAP = 0.40, 0.20, 0.60
 COST_BPS = 10
+ROLLING_MONTHS = 36
+BOOTSTRAP_BLOCK, BOOTSTRAP_MONTHS, BOOTSTRAP_DRAWS, BOOTSTRAP_SEED = 12, 120, 10_000, 2270
 STRATEGY, BENCHMARK = "VIX-managed strategy", "Fixed 40/60"
 FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=TB3MS"
 
@@ -77,13 +79,29 @@ def _net(held, target, returns, cost):
     return gross - cost * turnover * (1 + gross), turnover
 
 
-def simulate(inputs, cost_bps=COST_BPS, lower=FLOOR, upper=CAP):
+def equity_target(vix, reference_vix, base=BASE, lower=FLOOR, upper=CAP):
+    """Calculate a bounded SPY target given a scalar or series of VIX signals."""
+    if not 0 <= lower <= base <= upper <= 1:
+        raise ValueError("Set equity weights between 0% and 100%, with minimum ≤ base ≤ maximum.")
+    if not np.isfinite(reference_vix) or reference_vix <= 0:
+        raise ValueError("Reference VIX must be positive.")
+    if not np.isfinite(vix).all() or (np.asarray(vix) <= 0).any():
+        raise ValueError("VIX signals must be positive and available.")
+    target = base * reference_vix / vix
+    return target.clip(lower, upper) if isinstance(target, pd.Series) else np.clip(target, lower, upper)
+
+
+def simulate(inputs, cost_bps=COST_BPS, lower=FLOOR, upper=CAP, *, base=BASE, start=None, end=None):
+    """Run the strategy and fixed benchmark for the chosen inclusive return months."""
     if not np.isfinite(cost_bps) or not 0 <= cost_bps <= 100:
         raise ValueError("Choose trading costs between 0 and 100 basis points.")
-    if not 0 <= lower <= BASE <= upper <= 1:
-        raise ValueError("The equity range must contain the 40% base weight.")
     returns = inputs.returns
-    targets = (BASE * inputs.reference_vix / inputs.signal).clip(lower, upper)
+    first = pd.Timestamp(start) if start is not None else returns.index[0]
+    last = pd.Timestamp(end) if end is not None else returns.index[-1]
+    if first not in returns.index or last not in returns.index or first > last:
+        raise ValueError("Choose an ordered range of available return months.")
+    returns = returns.loc[first:last]
+    targets = equity_target(inputs.signal, inputs.reference_vix, base, lower, upper)
     held = targets.shift(1).reindex(returns.index)
     if held.isna().any() or targets.reindex(returns.index).isna().any():
         raise ValueError("The strategy needs the current and preceding monthly VIX signals.")
@@ -121,7 +139,7 @@ def performance(returns, rf):
 def relative_metrics(returns, benchmark, rf):
     excess, market = returns - rf, benchmark - rf
     market_std = market.std()
-    beta = _ratio(excess.cov(market), market.var()) if market_std > 1e-12 else np.nan
+    beta = excess.cov(market) / market.var() if market_std > 1e-12 else np.nan
     alpha = excess.mean() - beta * market.mean()
     residual = excess - alpha - beta * market
     active = returns - benchmark
@@ -135,3 +153,37 @@ def relative_metrics(returns, benchmark, rf):
         "Annualized tracking error": tracking_error,
         "Information ratio (tracking error)": _ratio(12 * active.mean(), tracking_error),
     }
+
+
+def trading_fees(net_returns, turnover, starting_values, cost_bps):
+    """Recover gross pre-trade wealth from net returns and apply the same fee model."""
+    cost = cost_bps / 10_000
+    fee_fraction = cost * turnover
+    return starting_values * (1 + net_returns) * fee_fraction / (1 - fee_fraction)
+
+
+def rolling_metrics(returns, rf, window=ROLLING_MONTHS):
+    """Return annualized rolling volatility and excess-return Sharpe ratios."""
+    excess = returns.sub(rf, axis=0)
+    scale = excess.rolling(window).std() * np.sqrt(12)
+    return (returns.rolling(window).std() * np.sqrt(12),
+            (12 * excess.rolling(window).mean()).div(scale.where(scale > 1e-12)))
+
+
+def bootstrap(returns):
+    """Repeat the notebook's 12-month paired block draws with its exact RNG seed."""
+    if len(returns) < BOOTSTRAP_BLOCK:
+        raise ValueError("Select at least 12 months for the block bootstrap.")
+    count = BOOTSTRAP_MONTHS // BOOTSTRAP_BLOCK
+    starts = np.random.RandomState(BOOTSTRAP_SEED).randint(
+        0, len(returns) - BOOTSTRAP_BLOCK + 1, size=(BOOTSTRAP_DRAWS, count)
+    )
+    months = (starts[..., None] + np.arange(BOOTSTRAP_BLOCK)).reshape(
+        BOOTSTRAP_DRAWS, BOOTSTRAP_MONTHS
+    )
+    paths = np.cumprod(1 + returns.to_numpy()[months], axis=1)
+    peaks = np.maximum(np.maximum.accumulate(paths, axis=1), 1)
+    worst = (paths / peaks - 1).min(axis=1)
+    return pd.DataFrame(paths[:, -1, :], columns=returns.columns), pd.Series(
+        (worst < -0.15).mean(axis=0), index=returns.columns
+    )

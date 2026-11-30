@@ -1,10 +1,12 @@
 [theme]
 base = "light"
-primaryColor = "#235CC8"
-backgroundColor = "#FCFDFE"
-secondaryBackgroundColor = "#EFF4FA"
-textColor = "#132845"
+primaryColor = "#257A74"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F6F6"
+textColor = "#102842"
 font = "sans serif"
+borderColor = "#D8E4E8"
+showWidgetBorder = true
 
 [browser]
 gatherUsageStats = false

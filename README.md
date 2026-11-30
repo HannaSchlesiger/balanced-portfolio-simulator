@@ -1,6 +1,16 @@
 # BalanceInvest
 
-Interactive companion to the 2270 Financial Modeling group assignment. Explore the group’s volatility-managed SPY/IEI portfolio and compare it with a fixed 40% equity, 60% Treasury benchmark. The sidebar changes transaction costs and equity limits, starting at the notebook’s 10 bps and 20–60% settings.
+[Open the public dashboard](https://balanceinvest-fm.streamlit.app/)
+
+BalanceInvest is the interactive companion to a 2270 Financial Modeling group assignment. It explores a volatility-managed portfolio for risk-averse U.S. investors with a long horizon, including investors approaching retirement.
+
+## Explore the dashboard
+
+- **Overview** compares historical results with a fixed 40% stock and 60% Treasury benchmark.
+- **Strategy Explorer** shows the hypothetical allocation implied by a user-selected VIX. The slider does not modify historical signals.
+- **Portfolio Simulator** recalculates the backtest when you change the base stock weight, limits, cost rate, or return window. The investment amount scales dollar values. You can download a CSV with returns, holdings weights, turnover, estimated costs and portfolio values.
+- **Risk & Performance Analysis** offers drawdown, allocation, rolling volatility and Sharpe, annual returns, stress-period comparisons and an optional paired block bootstrap.
+- **Methodology & Transparency** explains the data, formulas and limitations.
 
 ## Run locally
 
@@ -13,21 +23,18 @@ uv run --no-project streamlit run app.py
 uv run --no-project python -m pytest -q
 ```
 
-## Methodology and data
+## Investment rule and data
 
-The app retrieves monthly dividend- and split-adjusted SPY and IEI closes and daily VIX from Yahoo Finance. The reference VIX averages the 1990–2006 monthly signals. Each signal uses the close one trading day before month-end and determines the following month's equity weight, clamped around a 40% base allocation. Both portfolios rebalance monthly. The notebook's cost method charges both sides of turnover against month-end gross wealth. The 3-month Treasury bill rate is sourced from [FRED TB3MS](https://fred.stlouisfed.org/series/TB3MS) and divided by 1,200 for monthly risk-free returns.
+SPY supplies U.S. large-cap equity exposure. IEI supplies intermediate-term U.S. Treasury exposure. At month-end, the strategy sets the next month's SPY weight to 40% times reference VIX divided by the current VIX signal, clipped between 20% and 60% by default. The signal uses the close one trading day before month-end. The reference is the mean of the 1990–2006 monthly signals. IEI receives the remaining allocation.
 
-Monthly ETF closes span January 2007 through October 2026. The first return is February 2007. Performance and regression measures follow the v5 notebook. Provider revisions may change historical values. The dashboard explains the strategy’s risks and measurement choices. This educational project does not offer investment advice.
+The benchmark stays fixed at 40% SPY and 60% IEI, with the same period and cost rate as the strategy. Both rebalance monthly. The default 10 bps applies to purchases plus sales on pre-trade month-end wealth. The month-end fee reduces the current month's return.
 
-## Source files
+Yahoo Finance provides monthly ETF closing prices in USD adjusted for splits and distributions, plus daily VIX closes. [FRED TB3MS](https://fred.stlouisfed.org/series/TB3MS) provides the 3-month Treasury bill rate used for excess returns. The default sample runs from February 2007 through October 2026. Provider revisions can change historical values.
 
-- `app.py` contains the Streamlit interface and charts.
-- `assignment_model.py` contains market-data loading and the v5 notebook computations.
-- `tests/test_assignment_model.py` checks signal timing, turnover costs, benchmark regression and drawdown.
-- The `config.py`, `data_loader.py`, `metrics.py` and `portfolio.py` modules and their tests are retained from the earlier prototype. The deployed dashboard uses `assignment_model.py`.
+The hypothetical simulation samples paired 12-month blocks of net returns with replacement and compounds them over 10 years. Historical observations and bootstrap estimates are subject to the assumptions and limitations described in the dashboard. Taxes, inflation adjustments and withdrawals are excluded. The app is educational.
 
-## Streamlit Community Cloud
+## Source and deployment
 
-Select this repository and branch `main` in Streamlit Community Cloud, choose `app.py` as the entry point and select Python 3.12. Dependencies are declared in `requirements.txt`. The data feeds require internet access and no private API key. [Streamlit deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
+`app.py` contains the five Streamlit views. `assignment_model.py` contains the data and reusable notebook-based calculations. The other calculation modules and their tests are retained from the earlier prototype. The group's reference notebook is not tracked in this repository. See [AI_DISCLOSURE.md](AI_DISCLOSURE.md) for the reference comparison and verification.
 
-See [AI_DISCLOSURE.md](AI_DISCLOSURE.md) for AI assistance and checks.
+The live deployment uses Streamlit Community Cloud, branch `main`, and entry point `app.py`. Dependencies are declared in `requirements.txt`. No private API key is required. [Streamlit deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
