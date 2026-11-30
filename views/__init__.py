@@ -1,0 +1,1 @@
+"""Streamlit pages of BalanceInvest."""
