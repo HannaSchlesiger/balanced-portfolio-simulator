@@ -5,7 +5,6 @@ import streamlit as st
 
 from src import charts as CH
 from src import config as C
-from src import interpretations as I
 from src import portfolio as P
 from src.metrics import fmt_value
 from views import common as U
@@ -132,14 +131,6 @@ def results(s):
         shown.loc["Alpha", "Benchmark 40/60"] = "<span class='m'>0.00% (def.)</span>"
         shown.loc["Beta", "Benchmark 40/60"] = "<span class='m'>1.000 (def.)</span>"
         ui.table(shown, first_label="")
-
-    with ui.card("lab-interp"):
-        ui.card_header("Interpretation", "Generated from the numbers above")
-        ui.insights([
-            ("What changed", "vs the official rule",
-             I.scenario_change(t[S], t_ref[S], "the official rule over the same months")),
-            ("Against the benchmark", "vs fixed 40/60", I.vs_benchmark_sentence(t)),
-        ])
 
     export = pd.concat([
         r.returns.add_suffix(" net return"), r.gross.add_suffix(" gross return"),
