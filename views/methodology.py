@@ -71,11 +71,12 @@ def render():
     a, b = st.columns(2)
     with a, ui.card("data"):
         ui.card_header("Data", f"{len(d.returns)} monthly returns · Feb 2007 – Oct 2026")
+        yahoo = "<a href='https://finance.yahoo.com/'>Yahoo Finance</a>"
         view = pd.DataFrame({
-            "Source": ["<a href='https://finance.yahoo.com/'>Yahoo Finance</a>",
-                       "Yahoo Finance · <a href='https://www.cboe.com/tradable_products/vix/'>Cboe</a> index",
+            "Source": [yahoo,
+                       f"{yahoo} · <a href='https://www.cboe.com/tradable_products/vix/'>Cboe</a> index",
                        "<a href='https://fred.stlouisfed.org/series/TB3MS'>FRED TB3MS</a>",
-                       "Yahoo Finance", "Yahoo Finance"],
+                       yahoo, yahoo],
             "Frequency": ["monthly", "daily from 1990", "monthly", "monthly", "daily"],
             "Use": ["total returns", "signal, 1990–2006 reference", "risk-free: % p.a. / 100 / 12",
                     "1994–2026 check only", "intramonth drawdowns only"]},
