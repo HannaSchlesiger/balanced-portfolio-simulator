@@ -190,6 +190,25 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 .bi-subtitle {{ margin-bottom: 4px; }}
 [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:only-child:has(> [class*="st-key-card"]) {{ flex: 1 1 auto; }}
 [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:only-child > [class*="st-key-card"] {{ height: 100%; }}
+/* Use the same three tracks for adjacent rows of Overview and Strategy cards. */
+@media (min-width: 641px) {{
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]
+      :is(.st-key-card-hold, .st-key-card-intel, .st-key-card-assets, .st-key-card-constraints, .st-key-card-curve)) {{
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }}
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]
+      :is(.st-key-card-hold, .st-key-card-intel, .st-key-card-assets, .st-key-card-constraints, .st-key-card-curve))
+      > [data-testid="stColumn"] {{
+    width: 100%;
+    min-width: 0;
+  }}
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]
+      :is(.st-key-card-hold, .st-key-card-constraints, .st-key-card-curve))
+      > [data-testid="stColumn"]:has(:is(.st-key-card-perf, .st-key-card-rule, .st-key-card-curve)) {{
+    grid-column: span 2;
+  }}
+}}
 .stApp table.bi-table, .stApp table.bi-table th, .stApp table.bi-table td, .stApp table.bi-table tr {{
   border: none !important; background: transparent !important; }}
 .stApp table.bi-table thead th {{ border-bottom: 1px solid var(--border) !important; }}
