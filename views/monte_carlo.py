@@ -15,6 +15,27 @@ PAIR = [S, B]
 BAND = {S: "rgba(23,23,23,0.08)", B: "rgba(163,163,163,0.18)"}
 
 
+def _k(x):
+    return f"${x / 1000:,.0f}k" if x >= 1000 else f"${x:,.0f}"
+
+
+def bucket_bars(values, edges, labels):
+    """Grouped bars: share of paths in each range, strategy next to benchmark (no overlap)."""
+    fig = go.Figure()
+    for n in PAIR:
+        counts, _ = np.histogram(values[n], bins=edges)
+        share = 100 * counts / len(values[n])
+        fig.add_bar(x=labels, y=share, name=n, marker=dict(color=CH.color(n), line=dict(width=0), cornerradius=3),
+                    text=[f"{v:.0f}%" for v in share], textposition="outside", cliponaxis=False,
+                    textfont=dict(size=10.5, color=CH.MUTED),
+                    hovertemplate="%{x}: %{y:.1f}% of paths<extra>" + n + "</extra>")
+    fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.1)
+    CH.layout(fig, None, None, height=260)
+    fig.update_xaxes(type="category")
+    fig.update_yaxes(showticklabels=False, showgrid=False, rangemode="tozero")
+    return fig
+
+
 def render():
     s = U.checked_scenario()
     head_l, head_r = st.columns([2.6, 1.4], vertical_alignment="bottom")
@@ -64,26 +85,20 @@ def render():
 
     a, b = st.columns(2)
     with a, ui.card("term"):
-        ui.card_header("End-value distribution", "Share of paths per bin")
-        fig = go.Figure()
-        for n in PAIR:
-            fig.add_histogram(x=terminal[n] * initial, name=n, marker_color=CH.color(n), opacity=0.55 if n == S else 0.45,
-                              nbinsx=60, histnorm="percent", hovertemplate="%{x:$,.0f}: %{y:.1f}%<extra>" + n + "</extra>")
-        fig.update_layout(barmode="overlay")
-        CH.layout(fig, None, ".0f", height=250, hover="closest")
-        fig.update_xaxes(tickformat="$,.0f")
-        CH.show(fig, "mc_terminal")
+        ui.card_header("Where the end value lands", f"Share of paths per range of the final value of {ui.usd(initial)}")
+        edges = [-np.inf, 1.0, 1.5, 1.75, 2.0, 2.25, np.inf]
+        labels = [f"< {_k(initial)}", f"{_k(initial)}–{_k(1.5 * initial)}", f"{_k(1.5 * initial)}–{_k(1.75 * initial)}",
+                  f"{_k(1.75 * initial)}–{_k(2 * initial)}", f"{_k(2 * initial)}–{_k(2.25 * initial)}",
+                  f"> {_k(2.25 * initial)}"]
+        CH.show(bucket_bars(terminal, edges, labels), "mc_terminal")
     with b, ui.card("mdd"):
-        ui.card_header("Worst-drawdown distribution", "Deepest fall from a peak within each path")
-        fig = go.Figure()
-        for n in PAIR:
-            fig.add_histogram(x=dd[n], name=n, marker_color=CH.color(n), opacity=0.55 if n == S else 0.45, nbinsx=60,
-                              histnorm="percent", hovertemplate="%{x:.1%}: %{y:.1f}%<extra>" + n + "</extra>")
-        fig.add_vline(x=-0.15, line=dict(color=CH.NEG, dash="dot", width=1), annotation_text="−15%",
-                      annotation_font=dict(size=11, color=CH.NEG))
-        fig.update_layout(barmode="overlay")
-        CH.layout(fig, None, ".0f", height=250, hover="closest")
-        fig.update_xaxes(tickformat=".0%")
+        ui.card_header("How deep the worst fall gets", "Share of paths by their deepest fall from a peak")
+        edges = [-np.inf, -0.20, -0.15, -0.10, -0.05, 0.0001]
+        labels = ["worse than −20%", "−15% to −20%", "−10% to −15%", "−5% to −10%", "0% to −5%"]
+        fig = bucket_bars(dd, edges, labels)
+        fig.add_vrect(x0=-0.5, x1=1.5, fillcolor=CH.NEG, opacity=0.05, line_width=0,
+                      annotation_text="worse than −15%", annotation_position="top left",
+                      annotation_font=dict(size=10.5, color=CH.NEG))
         CH.show(fig, "mc_dd")
 
     a, b = st.columns(2)
