@@ -48,7 +48,7 @@ SIGNALS = {
 # project identification
 COURSE = "2270 Financial Modeling · Nova School of Business and Economics"
 GROUP = "AZ"
-MEMBERS = ("Marie-Christin Pelz", "Hanna Amelie Schlesiger", "Youssef Filali",
-           "Mohamed Imad Boukhsibi", "Bérénice Jedersberger", "Denis Kurtanovic")
+MEMBERS = ("Mohamed Imad Boukhsibi", "Youssef Filali", "Bérénice Jedersberger",
+           "Denis Kurtanovic", "Marie-Christin Pelz", "Hanna Amelie Schlesiger")
 APP_URL = "https://balanceinvest-fm.streamlit.app/"
 REPO_URL = "https://github.com/HannaSchlesiger/balanced-portfolio-simulator"
