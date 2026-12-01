@@ -2,12 +2,10 @@
 import pandas as pd
 import streamlit as st
 
-from src import charts as CH
 from src import config as C
 from src import reference as REF
 from src.portfolio import Scenario
 from views import common as U
-from views import monte_carlo as MC
 from views import ui
 
 
@@ -31,7 +29,7 @@ def render():
                                                 "reference results at their reported precision")
         t = U.perf_table(Scenario())
         _, be, *_ = U.robustness(**Scenario().as_dict())
-        summary, ahead, fans, terminal, drawdowns, n_paths, _ = U.monte_carlo(
+        summary, ahead, *_ = U.monte_carlo(
             **Scenario().as_dict(), n_months=C.N_MONTHS)
         rows = REF.compare(REF.app_values(off, t, be, summary, ahead))
         n_ok = sum(x[3] for x in rows)
@@ -47,26 +45,6 @@ def render():
                                  "Match": ["<span class='pos'>✓</span>" if x[3] else "<span class='neg'>✗</span>" for x in rows]},
                                 index=[x[0] for x in rows])
             ui.table(view, first_label="Quantity")
-
-    initial = 100_000
-    with ui.card("methodology-bootstrap"):
-        ui.card_header("Bootstrap simulation",
-                       f"Official base case · {C.N_MONTHS // 12} years · {n_paths:,} paired paths · "
-                       f"{C.BLOCK}-month blocks · seed {C.SEED}")
-        st.caption(f"Simulated portfolio value from {ui.usd(initial)}, with medians and 5th–95th percentile bands.")
-        CH.show(MC.fan_chart(fans, C.N_MONTHS, initial), "methodology_fan")
-
-    a, b = st.columns(2)
-    with a, ui.card("methodology-terminal"):
-        ui.card_header("End-value distribution", "Portfolio value at the end of each path")
-        values = {name: paths * initial for name, paths in terminal.items()}
-        CH.show(MC.distribution_chart(values, "$,.0f"), "methodology_terminal")
-    with b, ui.card("methodology-drawdowns"):
-        ui.card_header("Worst-drawdown distribution", "Deepest fall from a peak within each path")
-        fig = MC.distribution_chart(drawdowns, ".0%")
-        fig.add_vline(x=-0.15, line_color=CH.NEG, line_dash="dot",
-                      annotation_text="−15%", annotation_font_color=CH.NEG)
-        CH.show(fig, "methodology_drawdowns")
 
     a, b = st.columns(2)
     with a, ui.card("data"):
