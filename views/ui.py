@@ -207,6 +207,10 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
   box-shadow: 0 1px 2px rgba(0,0,0,0.08) !important; }}
 [data-testid="stButtonGroup"] button[data-variant="segmented_control"][aria-checked="true"] p {{ color: var(--ink) !important; font-weight: 500; }}
 .bi-kpi .v {{ font-size: 27px; }}
+@media (max-width: 640px) {{ .stApp .bi-kpi .v {{ font-size: 21px; overflow-wrap: normal; white-space: nowrap; }} }}
+@media (max-width: 360px) {{
+  [class*="st-key-kpirow"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+    min-width: 100% !important; flex: 1 1 100% !important; width: 100% !important; }} }}
 .bi-kpi .s {{ gap: 6px; }}
 </style>
 """
