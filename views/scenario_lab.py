@@ -93,7 +93,7 @@ def results(s):
         ui.card_header("Scenario vs official rule vs benchmark", "Portfolio value in USD, net of trading costs")
         w = r.wealth.drop(columns=[C.MARKET]) * initial
         w.insert(1, OFF, ref.wealth[S] * initial)
-        styles = {S: (CH.INK, "solid", 2.2), OFF: (CH.MUTED, "dot", 1.6), B: (CH.FAINT, "dash", 1.9)}
+        styles = {S: (CH.STRAT, "solid", 2.2), OFF: (CH.NAVY, "dot", 1.6), B: (CH.BENCH, "solid", 1.9)}
         fig = go.Figure()
         for n, ser in w.items():
             col, d, wd = styles.get(n, (CH.LINE2, "dashdot", 1.6))
@@ -157,11 +157,6 @@ def results(s):
                            "balanceinvest_assumptions.json", "application/json", icon=":material/download:")
         st.download_button("Performance table (CSV)", t.to_csv(index_label="Measure"),
                            "balanceinvest_scenario_performance.csv", "text/csv", icon=":material/download:")
-
-    U.academic_note(
-        "The official-rule column reruns the base-case parameters (40% base, 20–60%, 10 bp, previous-day VIX) on the "
-        "selected months, so differences come only from the changed assumptions. A later start month keeps the first "
-        "month's weight from the previous month-end signal, so no return month is lost.")
 
 
 def ref_cost(ref):

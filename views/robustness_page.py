@@ -90,7 +90,7 @@ def render_body(s):
         text = z.map(lambda v: "" if pd.isna(v) else format(v, fmt))
         fig = go.Figure(go.Heatmap(z=z.values, x=[f"max {c}" for c in z.columns], y=[f"min {i}" for i in z.index],
                                    text=text.values, texttemplate="%{text}", textfont=dict(size=11, color=CH.INK),
-                                   colorscale=[[0, "#FAFAFA"], [1, "#BDBDBD"]], showscale=False, xgap=3, ygap=3,
+                                   colorscale=[[0, "#F4F6F8"], [1, "#9DBEE6"]], showscale=False, xgap=3, ygap=3,
                                    hovertemplate="%{y}, %{x}: %{z:" + fmt + "}<extra></extra>"))
         CH.layout(fig, None, None, height=210, legend=False, hover="closest")
         CH.show(fig, "bounds_grid")
@@ -119,9 +119,3 @@ def render_body(s):
                 st.caption("1994–2006 was not used in the main backtest, but the rule was designed by people who know "
                            "later history: a retrospective robustness check, not an untouched out-of-sample test. VFITX is "
                            "a mutual fund, not IEI.")
-
-    U.academic_note(
-        r"Cost sensitivity reuses gross returns and turnover and applies $R^{net}=R-c\cdot TO\cdot(1+R)$ for each $c$; "
-        "breakeven = first cost on a 1 bp grid (0–100 bp) where the strategy's Sharpe ratio falls below the benchmark's. "
-        "Timing variants: `vix_daily.shift(1).resample('MS').last()` (official), `vix_daily.resample('MS').last()`, "
-        "and the official signal shifted one month; all use the same 1990–2006 reference.")

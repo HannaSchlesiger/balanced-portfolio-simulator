@@ -15,7 +15,7 @@ from src import simulation as SIM
 # session-state keys of the scenario controls, with the official defaults (percent / bp units)
 DEFAULTS = {"sc_base": 40, "sc_wmin": 20, "sc_wmax": 60, "sc_cost": 10.0,
             "sc_start": "2007-02", "sc_end": "2026-10", "sc_signal": "previous_day",
-            "sc_matched": False, "initial": 100_000, "mc_years": 10, "academic": False}
+            "sc_matched": False, "initial": 100_000, "mc_years": 10}
 
 PRESETS = {
     "Official academic base case": {},
@@ -65,9 +65,6 @@ def checked_scenario():
         st.stop()
     return s
 
-
-def academic():
-    return bool(st.session_state.get("academic"))
 
 
 # ---------------------------------------------------------------- cached data and results
@@ -173,18 +170,6 @@ def pct(x, d=2):
 def num(x, d=3):
     return "–" if x is None or pd.isna(x) else f"{x:.{d}f}"
 
-
-_academic_count = {"n": 0}
-
-
-def academic_note(md):
-    """Extra technical detail, shown only in Academic view. Same calculations in both views."""
-    if academic():
-        _academic_count["n"] += 1
-        with st.container(key=f"card-acad-{_academic_count['n']}-{abs(hash(md)) % 10**8}"):
-            st.markdown("<span style='font-size:10.5px;letter-spacing:.08em;color:#A3A3A3;font-weight:500'>"
-                        "ACADEMIC VIEW</span>", unsafe_allow_html=True)
-            st.markdown(md)
 
 
 def metadata(s: P.Scenario, extra=None):

@@ -39,7 +39,7 @@ def render():
             ui.html(f"<div class='bi-ins'><div class='h'><span class='neg'>!</span> {len(rows) - n_ok} of {len(rows)} "
                     "values differ</div><div class='b'>This usually means Yahoo Finance or FRED revised historical "
                     "data; the methodology is unchanged.</div></div>")
-        with st.expander("Show all compared values", expanded=U.academic()):
+        with st.expander("Show all compared values"):
             view = pd.DataFrame({"Reference": [x[1] for x in rows], "App (live data)": [x[2] for x in rows],
                                  "Match": ["<span class='pos'>✓</span>" if x[3] else "<span class='neg'>✗</span>" for x in rows]},
                                 index=[x[0] for x in rows])

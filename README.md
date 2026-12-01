@@ -34,7 +34,6 @@ All calculations reproduce the group's submitted backtest. Educational project; 
 | Outlook | 10,000-path paired 12-month block bootstrap (seed 2270) with adjustable horizon and amount: fan chart, end-value and drawdown distributions |
 | Methodology | Data, formulas, safeguards, limitations and a live reproducibility check |
 
-An **Academic view** toggle in the header adds formulas, sample sizes and conventions; calculations are identical.
 
 ## Run locally
 

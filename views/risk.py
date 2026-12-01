@@ -109,7 +109,7 @@ def risk_tab(s, r, t):
         for n in (B, S):
             fig.add_scatter(x=dd.index, y=dd[n], name=n, mode="lines",
                             line=dict(color=CH.color(n), width=CH.WIDTH[n], dash=CH.dash(n)),
-                            fill="tozeroy" if n == S else None, fillcolor="rgba(220,38,38,0.06)",
+                            fill="tozeroy" if n == S else None, fillcolor=CH.DD_FILL,
                             hovertemplate="%{y:.1%}<extra>" + n + "</extra>")
         CH.layout(fig, None, ".0%", height=300)
         CH.show(fig, "underwater")
@@ -179,7 +179,7 @@ def risk_tab(s, r, t):
         fig = CH.lines(w, None, ".0%", height=220)
         fig.update_traces(line_shape="hv")
         for x, y in APP_EPISODES.values():
-            fig.add_vrect(x0=pd.Timestamp(x), x1=pd.Timestamp(y) + pd.offsets.MonthEnd(), fillcolor="#171717",
+            fig.add_vrect(x0=pd.Timestamp(x), x1=pd.Timestamp(y) + pd.offsets.MonthEnd(), fillcolor=CH.NAVY,
                           opacity=0.04, line_width=0)
         CH.show(fig, "crisis_weights")
 
@@ -213,8 +213,3 @@ def risk_tab(s, r, t):
             f"- **Treasuries can fail:** when rising rates hit stocks and bonds together, IEI gives no shelter.{y22}\n"
             "- **No guarantee:** the rule acts only at month-end; a crash within a month, or a crisis unlike 2008–2022, "
             "can cause larger losses than anything in this backtest.")
-
-    U.academic_note(
-        r"Monthly drawdown $DD_t = W_t / \max(1, \max_{s\le t} W_s) - 1$. Daily values: within month *t*, "
-        r"$V_{t-1}[w\prod(1+r^{SPY}) + (1-w)\prod(1+r^{IEI})]$, then $\times(1-c\cdot TO_t)$ at month-end; "
-        "the daily path must end at the monthly wealth (shown as a check).")

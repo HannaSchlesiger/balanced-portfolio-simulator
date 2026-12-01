@@ -66,7 +66,7 @@ def render():
         with st.container(horizontal=True, vertical_alignment="center", gap="small"):
             st.markdown(
                 f"<div class='bi-legend'><span><i style='border-top:2px solid {CH.INK}'></i>Strategy"
-                f"<b>{ui.pct(tot_s, 1, sign=True)}</b></span><span><i style='border-top:2px dashed {CH.FAINT}'></i>"
+                f"<b>{ui.pct(tot_s, 1, sign=True)}</b></span><span><i style='border-top:2px solid {CH.BENCH}'></i>"
                 f"Benchmark 40/60<b>{ui.pct(tot_b, 1, sign=True)}</b></span></div>", unsafe_allow_html=True)
             st.space("stretch")
             view = st.segmented_control("View", ["Growth of $1", "Value (USD)"], default="Growth of $1",
@@ -144,7 +144,7 @@ def render():
         for n in (B, S):
             fig.add_scatter(x=dd.index, y=dd[n], name=n, mode="lines",
                             line=dict(color=CH.color(n), width=CH.WIDTH[n], dash=CH.dash(n)),
-                            fill="tozeroy" if n == S else None, fillcolor="rgba(220,38,38,0.06)",
+                            fill="tozeroy" if n == S else None, fillcolor=CH.DD_FILL,
                             hovertemplate="%{y:.1%}<extra>" + n + "</extra>")
         CH.layout(fig, None, ".0%", height=240)
         CH.show(fig, "ov_dd")
@@ -169,12 +169,6 @@ def render():
             ui.html(f"<div class='bi-ins'><div class='c'>{q}</div><div class='b' style='color:{ui.INK}'>{ans}</div></div>")
         st.download_button("Download snapshot (.md)", snapshot_md(s, r, t, summary), "balanceinvest_snapshot.md",
                            "text/markdown")
-
-    U.academic_note(
-        f"Sample T = {len(r.returns)} months. Annualization: mean × 12, std × √12. Reference VIX = {r.vix_ref:.2f} "
-        f"(mean of {C.VIX_REF_START[:4]}–{C.VIX_REF_END[:4]} monthly signals). Wealth starts at 1 at the month-end "
-        "before the first return; costs are charged in the month of the trade; the initial purchase is ignored for "
-        "both portfolios. Holdings show the target decided at the last month-end of the sample.")
 
 
 def snapshot_md(s, r, t, summary):

@@ -12,7 +12,7 @@ from views import ui
 
 S, B = C.STRATEGY, C.BENCHMARK
 PAIR = [S, B]
-BAND = {S: "rgba(23,23,23,0.08)", B: "rgba(163,163,163,0.18)"}
+BAND = {S: "rgba(43,99,166,0.14)", B: "rgba(181,130,49,0.16)"}
 
 
 def _k(x):
@@ -126,10 +126,3 @@ def render():
         "benchmark. Blocks keep calm and stormy months together within a year but break dependence at block boundaries. "
         "The method only reuses the observed history: it cannot produce crises worse than those in the data, a decade of "
         "high inflation or structural change. Values are nominal, before inflation and taxes.")
-
-    U.academic_note(
-        f"`np.random.RandomState({C.SEED})`, then for each of {C.N_SIM:,} paths "
-        f"`randint(0, T − {C.BLOCK} + 1, {n_months // C.BLOCK})` (legacy generator, one call per path); paths are "
-        "$\\prod(1+R)$ of the drawn months; worst drawdown per path uses the starting $1 as the first peak. "
-        f"Sample: {pd.Timestamp(s.start):%b %Y}–{pd.Timestamp(s.end):%b %Y}. The base-case setting is the official "
-        "sample with a 10-year horizon.")

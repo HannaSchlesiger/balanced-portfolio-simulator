@@ -138,9 +138,3 @@ def render():
             "(it ignores the estimation error of beta).")
         vs = pd.DataFrame({n: M.alpha_beta_ir(r.returns[n], r.returns[C.MARKET], r.rf) for n in (S, B)})
         ui.table(M.fmt_table(vs), first_label="Regression on SPY excess returns")
-
-    U.academic_note(
-        r"Annualized return $=12\bar R$; CAGR $=\left(\prod(1+R_t)\right)^{12/T}-1$; volatility $=\sqrt{12}\,\sigma(R)$; "
-        r"Sharpe $=\dfrac{12\,\overline{R-R^f}}{\sqrt{12}\,\sigma(R-R^f)}$; regression "
-        r"$R_t-R^f_t=\alpha+\beta(R^b_t-R^f_t)+\varepsilon_t$, $\beta=\operatorname{cov}/\operatorname{var}$ (ddof = 1). "
-        f"T = {len(r.returns)}; $R^f$ = FRED TB3MS / 100 / 12.")

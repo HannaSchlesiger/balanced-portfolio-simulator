@@ -9,8 +9,10 @@ import pandas as pd
 import streamlit as st
 
 # ----------------------------------------------------------------------------- tokens
-BG, CARD, INK, MUTED, FAINT = "#FAFAFA", "#FFFFFF", "#171717", "#737373", "#A3A3A3"
-BORDER, SUBTLE, LINE2 = "#E8E8E8", "#F5F5F5", "#D4D4D4"
+# palette taken from the prospectus
+BG, CARD, INK, MUTED, FAINT = "#F7F8FA", "#FFFFFF", "#1D2733", "#5E6875", "#9AA3AD"
+NAVY, STRAT, BENCH = "#0E2340", "#2B63A6", "#B58231"
+BORDER, SUBTLE, LINE2 = "#E3E7EB", "#F4F6F8", "#D4D9DF"
 POS, POS_BG, NEG, NEG_BG = "#15803D", "#F0FDF4", "#DC2626", "#FEF2F2"
 
 FONT = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
@@ -18,7 +20,7 @@ FONT = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, 
 CSS = f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
-:root {{ --bg:{BG}; --card:{CARD}; --ink:{INK}; --muted:{MUTED}; --faint:{FAINT}; --border:{BORDER};
+:root {{ --navy:{NAVY}; --strat:{STRAT}; --bench:{BENCH}; --bg:{BG}; --card:{CARD}; --ink:{INK}; --muted:{MUTED}; --faint:{FAINT}; --border:{BORDER};
         --subtle:{SUBTLE}; --pos:{POS}; --posbg:{POS_BG}; --neg:{NEG}; --negbg:{NEG_BG}; }}
 html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp button, .stApp textarea,
 .stApp select, .stApp table {{ font-family:{FONT}; }}
@@ -29,8 +31,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 [data-testid="stVerticalBlock"] {{ gap: 0.75rem; }}
 .stApp p, .stApp li {{ font-size: 14px; line-height: 1.55; color: var(--ink); }}
 .stApp [data-testid="stCaptionContainer"] p {{ font-size: 12px; color: var(--muted); }}
-.stApp h1, .stApp h2, .stApp h3 {{ color: var(--ink); letter-spacing: -0.01em; font-weight: 600; }}
-.stApp a {{ color: var(--ink); }}
+.stApp h1, .stApp h2, .stApp h3 {{ color: var(--navy); letter-spacing: -0.01em; font-weight: 600; }}
+.stApp a {{ color: var(--strat); }}
 .num, .bi-table td, .bi-kpi .v {{ font-variant-numeric: tabular-nums; }}
 .stApp .katex {{ font-size: 1.05em; }}
 
@@ -42,14 +44,14 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 /* header */
 .bi-top {{ display:flex; align-items:center; justify-content:space-between; padding: 4px 0 2px 0; }}
 .bi-brand {{ display:flex; align-items:center; gap:10px; }}
-.bi-logo {{ width:26px; height:26px; border-radius:7px; background: var(--ink); display:flex; align-items:center; justify-content:center; }}
-.bi-word {{ font-size: 19px; font-weight: 500; color: var(--ink); letter-spacing:-0.015em; }}
+.bi-logo {{ width:26px; height:26px; border-radius:7px; background: var(--navy); display:flex; align-items:center; justify-content:center; }}
+.bi-word {{ font-size: 19px; font-weight: 500; color: var(--navy); letter-spacing:-0.015em; }}
 .bi-sep {{ color: var(--border); font-size: 18px; }}
 .bi-subbrand {{ font-size: 13px; color: var(--muted); }}
 .bi-org {{ font-size: 12px; color: var(--muted); }}
 .bi-rule {{ height:1px; background: var(--border); margin: 0 0 6px 0; }}
-.bi-nav-active {{ display:inline-block; font-size: 14px; font-weight: 500; color: var(--ink); padding: 8px 2px 9px 2px;
-    border-bottom: 2px solid var(--ink); white-space: nowrap; }}
+.bi-nav-active {{ display:inline-block; font-size: 14px; font-weight: 500; color: var(--navy); padding: 8px 2px 9px 2px;
+    border-bottom: 2px solid var(--navy); white-space: nowrap; }}
 [data-testid="stPageLink"] a {{ padding: 8px 2px 9px 2px !important; border-radius: 0 !important; background: transparent !important;
     border-bottom: 2px solid transparent; }}
 [data-testid="stPageLink"] a p {{ font-size: 14px !important; color: var(--muted) !important; white-space: nowrap; }}
@@ -69,8 +71,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
     border-radius: 9px; font-size: 13px; font-weight: 500; min-height: 34px; padding: 0 14px; box-shadow:none; }}
 .stButton button[kind="secondary"], .stFormSubmitButton button[kind="secondaryFormSubmit"], [data-testid="stPopover"] button,
 .stDownloadButton button {{ background: var(--card); border: 1px solid var(--border); color: var(--ink); }}
-.stButton button[kind="primary"], .stFormSubmitButton button[kind="primaryFormSubmit"] {{ background: var(--ink); border: 1px solid var(--ink); color:#fff; }}
-.stButton button[kind="primary"]:hover, .stFormSubmitButton button[kind="primaryFormSubmit"]:hover {{ background:#000; }}
+.stButton button[kind="primary"], .stFormSubmitButton button[kind="primaryFormSubmit"] {{ background: var(--navy); border: 1px solid var(--navy); color:#fff; }}
+.stButton button[kind="primary"]:hover, .stFormSubmitButton button[kind="primaryFormSubmit"]:hover {{ background:#091830; }}
 .stButton button[kind="primary"] p, .stFormSubmitButton button[kind="primaryFormSubmit"] p,
 .stButton button[kind="primary"] span, .stFormSubmitButton button[kind="primaryFormSubmit"] span {{ color:#fff !important; }}
 [data-testid="stWidgetLabel"] p {{ font-size: 12px !important; color: var(--muted) !important; }}
@@ -87,9 +89,9 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 [data-testid="stAlert"] {{ border-radius: 10px; }}
 
 /* page titles */
-.bi-title {{ font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin: 6px 0 0 0; color: var(--ink); line-height:1.2; }}
+.bi-title {{ font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin: 6px 0 0 0; color: var(--navy); line-height:1.2; }}
 .bi-subtitle {{ font-size: 14px; color: var(--muted); margin: 4px 0 0 0; }}
-.bi-section {{ font-size: 15px; font-weight: 600; color: var(--ink); margin: 14px 0 2px 0; }}
+.bi-section {{ font-size: 15px; font-weight: 600; color: var(--navy); margin: 14px 0 2px 0; }}
 .bi-section-sub {{ font-size: 12px; color: var(--muted); margin: 0 0 4px 0; }}
 .bi-chip {{ display:inline-flex; align-items:center; gap:6px; font-size: 11.5px; color: var(--muted); border: 1px solid var(--border);
     background: var(--card); border-radius: 999px; padding: 3px 10px; white-space: nowrap; max-width:100%; overflow:hidden; text-overflow: ellipsis; }}
@@ -97,7 +99,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 
 /* card header */
 .bi-ch {{ display:flex; justify-content:space-between; align-items:flex-start; gap: 12px; }}
-.stApp p.bi-ct, .bi-ct {{ font-size: 14.5px; font-weight: 600; color: var(--ink); margin:0; }}
+.stApp p.bi-ct, .bi-ct {{ font-size: 14.5px; font-weight: 600; color: var(--navy); margin:0; }}
 .stApp p.bi-cs, .bi-cs {{ font-size: 12px; line-height: 1.4; color: var(--muted); margin: 2px 0 0 0; }}
 .bi-pills {{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }}
 .bi-pill {{ font-size: 11.5px; color: var(--muted); background: var(--subtle); border-radius: 7px; padding: 3px 8px; white-space:nowrap; }}
@@ -127,8 +129,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 .bi-table tr.hl td {{ background: #FCFCFC; }}
 .bi-wrap {{ overflow-x: auto; }}
 .bi-bar {{ height: 4px; background: var(--subtle); border-radius: 3px; overflow:hidden; min-width: 60px; }}
-.bi-bar > span {{ display:block; height:100%; background: var(--ink); border-radius: 3px; }}
-.bi-bar.grey > span {{ background: var(--faint); }}
+.bi-bar > span {{ display:block; height:100%; background: var(--strat); border-radius: 3px; }}
+.bi-bar.grey > span {{ background: var(--bench); }}
 .bi-tk {{ display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background: var(--subtle);
     border:1px solid var(--border); font-size: 10px; font-weight: 600; color: var(--ink); letter-spacing: 0.02em; }}
 .bi-asset {{ display:flex; align-items:center; gap:10px; }}
@@ -359,10 +361,6 @@ def signed(x, text, higher_is_better=True):
     good = (x > 0) == higher_is_better
     return f"<span class='{'pos' if good else 'neg'}'>{text}</span>"
 
-
-def academic_box(md_html):
-    if st.session_state.get("academic"):
-        html(f"<div class='bi-acad'><span class='tag'>ACADEMIC VIEW</span>{md_html}</div>")
 
 
 def disclaimer(text):

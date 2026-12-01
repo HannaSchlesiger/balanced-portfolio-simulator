@@ -10,15 +10,12 @@ NAV = [("overview", "Overview"), ("strategy", "Strategy"), ("performance", "Perf
 
 
 def header(pages, current_key):
-    top_l, top_r, top_t = st.columns([5.6, 2.4, 1.6], vertical_alignment="center")
+    top_l, top_r = st.columns([7, 2], vertical_alignment="center")
     top_l.markdown(
         f"<div class='bi-brand'><div class='bi-logo'>{ui.LOGO}</div><span class='bi-word'>BalanceInvest</span>"
         "<span class='bi-sep'>/</span><span class='bi-subbrand'>Portfolio Research</span></div>",
         unsafe_allow_html=True)
     top_r.markdown("<div class='bi-org' style='text-align:right'>Group AZ</div>", unsafe_allow_html=True)
-    top_t.toggle("Academic view", key="academic",
-                 help="Adds formulas, assumptions, sample sizes and the reproducibility check. "
-                      "Both views use identical calculations.")
 
     with st.container(key="navrow"):
         left, right = st.columns([6.6, 3.4], vertical_alignment="center")

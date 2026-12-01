@@ -95,7 +95,7 @@ def render():
                         marker=dict(size=9, color=CH.INK, line=dict(color="white", width=2)),
                         hovertemplate="VIX %{x:.1f}: %{y:.1%}<extra></extra>")
         for y, label in [(s.w_min, "min"), (s.w_max, "max"), (s.base, "base")]:
-            fig.add_hline(y=y, line=dict(color="#E5E5E5", width=1), annotation_text=f"{label} {y:.0%}",
+            fig.add_hline(y=y, line=dict(color=CH.GRID, width=1), annotation_text=f"{label} {y:.0%}",
                           annotation_position="right", annotation_font=dict(size=10.5, color=CH.FAINT))
         fig.add_vline(x=ref, line=dict(color=CH.FAINT, dash="dash", width=1),
                       annotation_text=f"reference {ref:.1f}", annotation_font=dict(size=10.5, color=CH.FAINT))
@@ -139,8 +139,3 @@ def render():
             "- **Upper limit 60%:** a very low VIX does not mean low risk (lowest VIX close: Nov 2017, months before the "
             "Feb 2018 spike); the cap keeps equity at most at a balanced level.\n"
             "- **Lower limit 20%:** VIX peaks near market bottoms; keeping some equity limits missed recoveries and trading.")
-
-    U.academic_note(
-        r"`w_target[t]` = rule on the signal of month *t*; `w_held[t] = w_target[t-1]` (`shift(1)`); gross "
-        r"$R_t = w_t R^{SPY}_t + (1-w_t) R^{IEI}_t$; drifted weight $w^{drift}_t = w_t(1+R^{SPY}_t)/(1+R_t)$; turnover "
-        r"$=2|w^{target}_t-w^{drift}_t|$ (two-sided). " + f"Signal in use: *{C.SIGNALS[s.signal]}*.")

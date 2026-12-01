@@ -1,14 +1,14 @@
 [theme]
 base = "light"
-primaryColor = "#171717"
-backgroundColor = "#FAFAFA"
-secondaryBackgroundColor = "#F5F5F5"
-textColor = "#171717"
+primaryColor = "#0E2340"
+backgroundColor = "#F7F8FA"
+secondaryBackgroundColor = "#F4F6F8"
+textColor = "#1D2733"
 font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap, sans-serif"
-borderColor = "#E8E8E8"
+borderColor = "#E3E7EB"
 showWidgetBorder = true
 baseRadius = "0.6rem"
-linkColor = "#171717"
+linkColor = "#2B63A6"
 
 [client]
 toolbarMode = "viewer"
