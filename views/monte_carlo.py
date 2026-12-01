@@ -15,20 +15,6 @@ PAIR = [S, B]
 BAND = {S: "rgba(23,23,23,0.08)", B: "rgba(163,163,163,0.18)"}
 
 
-def distribution(series, bins, x_hover):
-    """Distributions on common bins as thin lines: strategy solid with light fill, benchmark grey dashed."""
-    fig = go.Figure()
-    centers = (bins[:-1] + bins[1:]) / 2
-    for n in (B, S):
-        counts, _ = np.histogram(series[n], bins=bins)
-        share = 100 * counts / len(series[n])
-        fig.add_scatter(x=centers, y=share, name=n, mode="lines", line_shape="spline",
-                        line=dict(color=CH.color(n), width=CH.WIDTH[n], dash=CH.dash(n), smoothing=0.6),
-                        fill="tozeroy" if n == S else None, fillcolor="rgba(23,23,23,0.06)",
-                        hovertemplate=x_hover + ": %{y:.1f}% of paths<extra>" + n + "</extra>")
-    return fig
-
-
 def render():
     s = U.checked_scenario()
     head_l, head_r = st.columns([2.6, 1.4], vertical_alignment="bottom")
@@ -78,35 +64,36 @@ def render():
 
     a, b = st.columns(2)
     with a, ui.card("term"):
-        ui.card_header("End-value distribution", "Share of simulated paths per value range; the most extreme 0.5% are outside the axis")
-        lo = min(terminal[S].min(), terminal[B].min()) * initial
-        hi = np.percentile(np.concatenate([terminal[S], terminal[B]]) * initial, 99.5)
-        fig = distribution({n: terminal[n] * initial for n in PAIR}, np.linspace(lo, hi, 36), "$%{x:,.0f}")
-        fig.add_vline(x=initial, line=dict(color=CH.LINE2, width=1))
-        CH.layout(fig, None, ".0f", height=250)
+        ui.card_header("End-value distribution", "Share of paths per bin")
+        fig = go.Figure()
+        for n in PAIR:
+            fig.add_histogram(x=terminal[n] * initial, name=n, marker_color=CH.color(n), opacity=0.55 if n == S else 0.45,
+                              nbinsx=60, histnorm="percent", hovertemplate="%{x:$,.0f}: %{y:.1f}%<extra>" + n + "</extra>")
+        fig.update_layout(barmode="overlay")
+        CH.layout(fig, None, ".0f", height=250, hover="closest")
         fig.update_xaxes(tickformat="$,.0f")
-        fig.update_yaxes(ticksuffix="%")
         CH.show(fig, "mc_terminal")
     with b, ui.card("mdd"):
-        ui.card_header("Worst-drawdown distribution", "Deepest fall from a peak within each path; the deepest 0.5% are outside the axis")
-        lo = np.percentile(np.concatenate([dd[S], dd[B]]), 0.5)
-        fig = distribution(dd, np.arange(np.floor(lo * 50) / 50, 0.0001, 0.02), "%{x:.0%}")
+        ui.card_header("Worst-drawdown distribution", "Deepest fall from a peak within each path")
+        fig = go.Figure()
+        for n in PAIR:
+            fig.add_histogram(x=dd[n], name=n, marker_color=CH.color(n), opacity=0.55 if n == S else 0.45, nbinsx=60,
+                              histnorm="percent", hovertemplate="%{x:.1%}: %{y:.1f}%<extra>" + n + "</extra>")
         fig.add_vline(x=-0.15, line=dict(color=CH.NEG, dash="dot", width=1), annotation_text="−15%",
-                      annotation_position="top left", annotation_font=dict(size=11, color=CH.NEG))
-        CH.layout(fig, None, ".0f", height=250)
+                      annotation_font=dict(size=11, color=CH.NEG))
+        fig.update_layout(barmode="overlay")
+        CH.layout(fig, None, ".0f", height=250, hover="closest")
         fig.update_xaxes(tickformat=".0%")
-        fig.update_yaxes(ticksuffix="%")
         CH.show(fig, "mc_dd")
 
-    a, b = st.columns([1.2, 1])
+    a, b = st.columns(2)
     with a, ui.card("mc-table"):
-        ui.card_header("Simulation summary", f"For {ui.usd(initial)} invested; growth multiple per $1 in grey")
+        ui.card_header("Simulation summary", f"Per $1 and for {ui.usd(initial)} invested")
         rows = {}
         for k in summary.index:
             f = (lambda v: ui.pct(v, 1)) if k.startswith(("Probability", "Median worst")) else \
-                (lambda v: f"{ui.usd(v * initial)} <span class='m' style='font-size:11.5px'>{v:.2f}×</span>")
-            label = k.replace(" of $1", "").replace(" (bad case)", "").replace(" (good case)", "")
-            rows[label] = {S: f(sv[k]), B: f(bv[k])}
+                (lambda v: f"{v:.2f} <span class='m'>· {ui.usd(v * initial)}</span>")
+            rows[k] = {S: f(sv[k]), B: f(bv[k])}
         ui.table(pd.DataFrame(rows).T, first_label="")
         out = summary.copy()
         out.loc["Strategy ends ahead of benchmark", S] = ahead
