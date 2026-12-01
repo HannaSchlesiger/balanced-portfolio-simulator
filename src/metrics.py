@@ -1,6 +1,6 @@
-"""Performance measures, transcribed from notebook Section 5.
+"""Performance measures of the reference backtest.
 
-The only change to the notebook: ratios with a zero (or undefined) denominator return NaN,
+The only change to the reference definitions: ratios with a zero (or undefined) denominator return NaN,
 which the app shows as "–", instead of dividing by zero.
 """
 import numpy as np
@@ -52,7 +52,7 @@ def tracking_error_ir(r, r_b):
 
 
 def performance_table(returns, rf):
-    """Notebook table: one column per portfolio; relative measures vs the 40/60 benchmark."""
+    """Performance table: one column per portfolio; relative measures vs the 40/60 benchmark."""
     table = pd.DataFrame({name: performance(returns[name], rf) for name in returns.columns})
     bench = returns[C.BENCHMARK]
     for name in returns.columns:
@@ -128,7 +128,7 @@ def calendar_returns(returns):
 
 
 def rolling(returns, rf, window=C.ROLL):
-    """Rolling Sharpe ratios, volatility, beta vs benchmark and active return (notebook 5.5)."""
+    """Rolling Sharpe ratios, volatility, beta vs benchmark and active return."""
     ex = returns.sub(rf, axis=0)
     sharpe = (12 * ex.rolling(window).mean()) / (np.sqrt(12) * ex.rolling(window).std())
     vol = np.sqrt(12) * returns.rolling(window).std()

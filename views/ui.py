@@ -57,6 +57,12 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 .st-key-navlinks {{ overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }}
 .st-key-navlinks::-webkit-scrollbar {{ display: none; }}
 .st-key-navlinks > div {{ flex-shrink: 0; width: auto !important; }}
+.st-key-navlinks {{ align-items: center !important; }}
+@media (min-width: 641px) {{ .st-key-navlinks {{ gap: 14px !important; }} }}
+.st-key-navlinks [data-testid="stMarkdownContainer"] p {{ margin: 0; }}
+.st-key-navlinks .bi-nav-active {{ line-height: 1.6; }}
+.st-key-navlinks [data-testid="stPageLink"] a p {{ line-height: 1.6; }}
+@media (max-width: 640px) {{ .stApp table.bi-table td:first-child {{ min-width: 150px; }} }}
 
 /* buttons, inputs */
 .stButton button, .stFormSubmitButton button, [data-testid="stPopover"] button, .stDownloadButton button {{
@@ -165,7 +171,18 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 .bi-acad .tag {{ font-size: 10.5px; letter-spacing: .08em; color: var(--faint); font-weight: 500; display:block; margin-bottom: 4px; }}
 .bi-disc {{ font-size: 12px; color: var(--muted); border-left: 2px solid var(--border); padding: 2px 0 2px 10px; }}
 @media (max-width: 1100px) {{ .bi-steps {{ grid-template-columns: repeat(2, 1fr); }} .bi-kpi .v {{ font-size: 24px; }} }}
-@media (max-width: 640px) {{ .block-container {{ padding: 0.6rem 0.9rem 2rem; }} .bi-steps {{ grid-template-columns: 1fr; }} }}
+@media (max-width: 640px) {{ .block-container {{ padding: 0.6rem 0.9rem 2rem; }} .bi-steps {{ grid-template-columns: 1fr; }}
+  [class*="st-key-kpirow"] [data-testid="stHorizontalBlock"] {{ flex-wrap: wrap !important; gap: 0.6rem !important; }}
+  [class*="st-key-kpirow"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+    min-width: calc(50% - 0.3rem) !important; flex: 1 1 calc(50% - 0.3rem) !important; width: calc(50% - 0.3rem) !important; }}
+  .bi-kpi {{ padding: 11px 12px; }} .bi-kpi .v {{ font-size: 21px; }} .bi-kpi .s {{ font-size: 11px; }}
+  .bi-kpi .s > span:not(.bi-delta) {{ display: block; width: 100%; }}
+  .stApp .katex-display > .katex {{ font-size: 0.82em; }}
+  .stApp table.bi-table th.note, .stApp table.bi-table td.note {{ display: none; }}
+  .stApp table.bi-table .mob-note {{ display: block; }}
+  .bi-table td, .bi-table th {{ padding: 7px 6px; }} }}
+.bi-table .mob-note {{ display: none; font-size: 11.5px; color: var(--muted); line-height: 1.4; margin-top: 3px; }}
+.stApp .katex-display {{ overflow-x: auto; overflow-y: hidden; padding: 2px 0; scrollbar-width: thin; }}
 /* ---- polish: spacing, tables, controls, equal-height cards ---- */
 .stApp [data-testid="stMarkdownContainer"]:has(.bi-kpi, .bi-ch, .bi-rows, .bi-wrap, .bi-legend, .bi-steps,
   .bi-title, .bi-subtitle, .bi-chip, .bi-table, .bi-big, .bi-mini, .bi-ins, .bi-disc, .bi-bar, .bi-brand, .bi-org,
@@ -278,10 +295,16 @@ def kpi(label, value, sub=None, delta=None, good=None, tip=None):
             f"<div class='v'>{escape(value)}</div><div class='s'>{d}{s}</div></div>")
 
 
+_kpi_rows = {"n": 0}
+
+
 def kpi_row(items):
-    for col, item in zip(st.columns(len(items)), items):
-        with col:
-            html(kpi(**item))
+    """A row of KPI cards; on phones the row wraps to two cards per line."""
+    _kpi_rows["n"] += 1
+    with st.container(key=f"kpirow-{_kpi_rows['n']}"):
+        for col, item in zip(st.columns(len(items)), items):
+            with col:
+                html(kpi(**item))
 
 
 def table(df, right=None, notes=None, first_label=None, highlight=None):
@@ -292,11 +315,13 @@ def table(df, right=None, notes=None, first_label=None, highlight=None):
     right = set(df.columns if right is None else right)
     notes = set(notes or [])
     head = f"<th>{escape(first_label or (df.index.name or ''))}</th>" + "".join(
-        f"<th class='{'r' if c in right else ''}'>{escape(str(c))}</th>" for c in df.columns)
+        f"<th class='{'r' if c in right else ('note' if c in notes else '')}'>{escape(str(c))}</th>" for c in df.columns)
     rows = []
     for idx, r in df.iterrows():
         cls = " class='hl'" if highlight and idx in highlight else ""
-        cells = f"<td>{idx}</td>"
+        # on phones the note columns are hidden and their text is shown under the row label instead
+        mob = "".join(f"<div class='mob-note'>{r[c]}</div>" for c in df.columns if c in notes and r[c])
+        cells = f"<td>{idx}{mob}</td>"
         for c in df.columns:
             v = r[c]
             v = "–" if v is None or (isinstance(v, float) and pd.isna(v)) else v

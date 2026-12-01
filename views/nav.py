@@ -21,7 +21,7 @@ def header(pages, current_key):
                       "Both views use identical calculations.")
 
     with st.container(key="navrow"):
-        left, right = st.columns([6, 4], vertical_alignment="center")
+        left, right = st.columns([6.6, 3.4], vertical_alignment="center")
         with left:
             with st.container(horizontal=True, gap="medium", vertical_alignment="center", wrap=False, key="navlinks"):
                 for key, label in NAV:

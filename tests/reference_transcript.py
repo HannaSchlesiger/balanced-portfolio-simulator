@@ -1,14 +1,13 @@
-"""Verbatim copies of the calculation code in FM_group_assignment_backtest_v5.ipynb.
+"""Verbatim copies of the calculation code of the group's reference backtest.
 
-The tests run these notebook functions and the app's `src/` engine on IDENTICAL inputs and
+The tests run these reference functions and the app's `src/` engine on IDENTICAL inputs and
 require identical outputs. Only the plotting/printing lines are left out; variable names and
-operations are unchanged (cells 8, 10, 12, 14, 18, 24, 38, 40, 44, 50).
+operations are unchanged.
 """
 import numpy as np
 import pandas as pd
 
 
-# cell 14
 def net_of_cost(gross, turnover, cost):
     return gross - cost * turnover * (1 + gross)
 
@@ -21,7 +20,6 @@ def backtest(w_held, w_new, returns, cost):
     return net, gross, turnover
 
 
-# cell 18
 def max_drawdown(r):
     w = (1 + r).cumprod()
     peak = w.cummax().clip(lower=1)
@@ -56,9 +54,9 @@ def tracking_error_ir(r, r_b):
             'Information ratio (tracking error)': 12 * d.mean() / (np.sqrt(12) * d.std())}
 
 
-def notebook_pipeline(prices, vix_daily, tbill, START, END, W_BASE=0.40, W_MIN=0.20, W_MAX=0.60,
+def reference_pipeline(prices, vix_daily, tbill, START, END, W_BASE=0.40, W_MIN=0.20, W_MAX=0.60,
                       VIX_REF_START='1990-01-01', VIX_REF_END='2006-12-31', COST=0.0010):
-    """Cells 5-24 and 38-40 with the downloads replaced by the given inputs."""
+    """Full reference pipeline with the downloads replaced by the given inputs."""
     vix = vix_daily.shift(1).resample('MS').last()
     vix_month_end = vix_daily.resample('MS').last()
     returns = prices / prices.shift(1) - 1
@@ -111,8 +109,8 @@ def notebook_pipeline(prices, vix_daily, tbill, START, END, W_BASE=0.40, W_MIN=0
                 fixed_mix=fixed_mix, breakeven=breakeven, robust=robust)
 
 
-# cell 50 (global legacy RNG, exactly as in the notebook)
-def notebook_monte_carlo(strategy, benchmark, N_SIM, N_MONTHS, BLOCK, SEED):
+# Monte Carlo (global legacy RNG, exactly as in the reference)
+def reference_monte_carlo(strategy, benchmark, N_SIM, N_MONTHS, BLOCK, SEED):
     np.random.seed(SEED)
     n_blocks = N_MONTHS // BLOCK
     paths_s = np.zeros((N_SIM, N_MONTHS))

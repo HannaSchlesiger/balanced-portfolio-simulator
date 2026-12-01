@@ -1,6 +1,6 @@
-"""Values printed in the saved outputs of FM_group_assignment_backtest_v5.ipynb.
+"""Reference results of the group's submitted backtest, at their reported precision.
 
-Used ONLY to check that the app reproduces the notebook (Methodology page and tests); never
+Used ONLY to check that the app reproduces these results (Methodology page and tests); never
 displayed as results. Each entry: (value as printed, number of decimals, unit).
 """
 PRINTED = {
@@ -79,7 +79,7 @@ def app_values(result, table, breakeven, mc_summary, mc_ahead):
 
 
 def compare(app):
-    """Rows of (name, notebook text, app text, match). Match = equal at the notebook's display precision."""
+    """Rows of (name, reference text, app text, match). Match = equal at the reported precision."""
     rows = []
     for name, (printed, dec, unit) in PRINTED.items():
         v = app[name]

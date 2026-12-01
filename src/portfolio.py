@@ -1,4 +1,4 @@
-"""Allocation rule and backtest, transcribed from notebook Sections 3-4.
+"""Allocation rule and backtest of the reference strategy.
 
 Timeline for each month t (labelled by its first day, like the monthly price data):
   1. signal observed: VIX close one trading day before the last trading day of month t
@@ -16,7 +16,7 @@ from src import config as C
 
 @dataclass(frozen=True)
 class Scenario:
-    """Every user-changeable assumption. Defaults = the official notebook base case."""
+    """Every user-changeable assumption. Defaults = the official base case."""
     base: float = C.W_BASE
     w_min: float = C.W_MIN
     w_max: float = C.W_MAX
@@ -72,7 +72,7 @@ def net_of_cost(gross, turnover, cost):
 
 
 def backtest(w_held, w_new, returns, cost):
-    """Notebook Section 4, unchanged. Returns net return, gross return, turnover and drifted weight."""
+    """Backtest with month-end trading costs. Returns net return, gross return, turnover and drifted weight."""
     gross = w_held * returns[C.EQUITY] + (1 - w_held) * returns[C.BOND]
     w_drift = w_held * (1 + returns[C.EQUITY]) / (1 + gross)     # SPY weight at month-end, before trading
     turnover = 2 * (w_new - w_drift).abs()                        # value sold + value bought (two-sided)
@@ -143,14 +143,14 @@ def matched_name(base):
 
 
 def wealth_path(returns):
-    """Value of $1, with a first row of 1 at the month-end before the first return (notebook 5.1)."""
+    """Value of $1, with a first row of 1 at the month-end before the first return."""
     anchor = returns.index[0] - pd.offsets.MonthBegin()
     start = pd.DataFrame(1.0, index=[anchor], columns=returns.columns)
     return pd.concat([start, (1 + returns).cumprod()])
 
 
 def daily_wealth(daily_returns, months, w_held, turnover, cost):
-    """Notebook Section 6.3: buy-and-hold inside each month, same monthly weights and costs."""
+    """Intramonth check: buy-and-hold inside each month, same monthly weights and costs."""
     value, paths = 1.0, []
     for month in months:
         d = daily_returns.loc[f"{month:%Y-%m}"]

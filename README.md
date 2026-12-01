@@ -9,12 +9,9 @@ Denis Kurtanovic.
 - **Live app:** https://balanceinvest-fm.streamlit.app/
 - **Source code:** https://github.com/HannaSchlesiger/balanced-portfolio-simulator
 
-All calculations reproduce the group notebook `FM_group_assignment_backtest_v5.ipynb` (kept outside this
-repository). Educational project; not investment advice.
+All calculations reproduce the group's submitted backtest. Educational project; not investment advice.
 
 ## The strategy
-
-For risk-averse US investors with a long horizon, particularly those approaching retirement.
 
 - **Assets:** SPY (S&P 500) and IEI (3–7 year US Treasuries), USD. No leverage, no short selling.
 - **Rule:** at each month-end, SPY weight = clip(40% × VIX_ref / VIX_signal, 20%, 60%); IEI gets the rest.
@@ -30,7 +27,7 @@ For risk-averse US investors with a long horizon, particularly those approaching
 | Page | What it shows |
 |---|---|
 | Overview | Five KPIs vs the benchmark, performance chart (growth of $1 or USD, linear/log), holdings with the latest target weights, allocation, risk dashboard, generated insights, drawdown history, crisis years |
-| Strategy | Thesis, client, assets, the rule, mandate constraints, rebalancing timeline, VIX allocation simulator, allocation and VIX history |
+| Strategy | Thesis, benchmark, assets, the rule, constraints, rebalancing timeline, VIX allocation simulator, allocation and VIX history |
 | Performance | All required measures (avg. return, volatility, Sharpe, alpha, beta, IR) plus CAGR, MDD, TE, both IRs and the alpha t-stat, each interpreted; calendar years; relative wealth; rolling 36-month measures |
 | Risk Analytics | Drawdowns, deepest episodes, crisis years, stress windows, a **crisis explorer** (pick 2008, 2020, 2022 or a stress window), intramonth drawdowns; second tab: cost sensitivity and breakeven, signal timing, 0–100% limits, fixed-mix diagnostic, limits grid, 1994–2026 VFITX check |
 | Scenario Lab | Investment amount, base/min/max equity, costs, sample period, VIX signal timing (previous day, same day, one month old), presets, matched static benchmark; results vs the official rule and the 40/60 benchmark; CSV/JSON exports |
@@ -48,7 +45,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Tests (the two `network` tests download live data and compare with the notebook):
+Tests (the two `network` tests download live data and compare with the reference results):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -64,26 +61,25 @@ If downloads fail behind a TLS-inspecting network (e.g. a university proxy), poi
 ```
 app.py                  page registry and navigation
 src/                    calculation engine (no Streamlit code except charts.py)
-  config.py             notebook parameters (Section 1)
-  data.py               Yahoo Finance / FRED downloads and validation (Section 2)
-  portfolio.py          allocation rule, backtest, costs, daily wealth (Sections 3-4, 6.3)
-  metrics.py            performance measures, drawdowns, rolling statistics (Section 5)
-  robustness.py         cost sensitivity, breakeven, timing, limits, fixed mix, long history (Sections 5.3, 6)
-  simulation.py         paired block bootstrap (Section 7)
+  config.py             official parameters of the backtest
+  data.py               Yahoo Finance / FRED downloads and validation
+  portfolio.py          allocation rule, backtest, costs, daily wealth
+  metrics.py            performance measures, drawdowns, rolling statistics
+  robustness.py         cost sensitivity, breakeven, timing, limits, fixed mix, long history
+  simulation.py         paired block bootstrap
   interpretations.py    deterministic, data-driven explanations
-  notebook_reference.py values printed in the notebook (used only for the consistency check)
+  reference.py          reported reference results (used only for the reproducibility check)
   charts.py             Plotly styling
 views/                  one module per page; ui.py = design system (tokens, CSS, cards, tables), nav.py = header
-tests/                  engine vs notebook, look-ahead, costs, metrics, simulation
-archive/                earlier unrelated VT/BND prototype (not used)
+tests/                  engine vs reference implementation, look-ahead, costs, metrics, simulation
 ```
 
-## Notebook consistency
+## Reproducibility
 
-`tests/notebook_transcript.py` contains the notebook's calculation code verbatim. The tests run it and the app
+`tests/reference_transcript.py` contains the backtest's calculation code verbatim. The tests run it and the app
 engine on identical inputs and require equality to 1e-12 (weights, returns, turnover, every table value,
-breakeven, robustness table, bootstrap paths). Live tests check the app on today's data against the notebook's
-printed outputs (display precision) and against a full-precision run of the notebook saved on 2026-11-30
+breakeven, robustness table, bootstrap paths). Live tests check the app on today's data against the reported
+reference results (reported precision) and against a full-precision reference run saved on 2026-11-30
 (`tests/fixtures/`; tolerance 1e-5 because Yahoo's adjusted prices vary by about 1e-6 between downloads).
 
 ## Deployment (Streamlit Community Cloud)
@@ -96,5 +92,5 @@ check the live URL afterwards.
 
 Two US assets only; Treasuries do not protect when stocks and bonds fall together (2022); the strategy can miss
 rebounds; ~20 years of data with few crises; the alpha is not statistically significant; survivorship and
-hindsight bias; nominal returns before taxes (designed for tax-advantaged accounts); the bootstrap only reuses
+hindsight bias; nominal returns before taxes; the bootstrap only reuses
 2007–2026 history. Provider data revisions can change historical values slightly.

@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st
 
 from src import config as C
-from src import notebook_reference as REF
+from src import reference as REF
 from src.portfolio import Scenario
 from views import common as U
 from views import ui
@@ -76,7 +76,7 @@ def render():
         ui.card_header("Performance measures", "Monthly data; annualized with ×12 for means and ×√12 for standard deviations")
         st.latex(r"\bar R^{ann}=12\bar R,\quad CAGR=\Big(\prod_t(1+R_t)\Big)^{12/T}-1,\quad \sigma^{ann}=\sqrt{12}\,\sigma(R),"
                  r"\quad SR=\frac{12\,\overline{R-R^f}}{\sqrt{12}\,\sigma(R-R^f)}")
-        st.latex(r"R_t-R^f_t=\alpha+\beta(R^b_t-R^f_t)+\varepsilon_t,\quad \alpha^{ann}=12\alpha,\quad"
+        st.latex(r"R_t-R^f_t=\alpha+\beta(R^b_t-R^f_t)+\varepsilon_t,\quad \alpha^{ann}=12\alpha,\quad "
                  r"t_\alpha=\frac{\alpha}{\sigma(\varepsilon)/\sqrt T},\quad IR^{TE}=\frac{12\,\overline{R-R^b}}{\sqrt{12}\,\sigma(R-R^b)},"
                  r"\quad IR^{reg}=\frac{12\alpha}{\sqrt{12}\,\sigma(\varepsilon)}")
         st.caption("Beta is not annualized. Maximum drawdown uses month-end wealth with the starting $1 as the first peak. "

@@ -1,11 +1,11 @@
-"""App engine vs notebook code.
+"""App engine vs the reference implementation of the group's backtest.
 
-1. Offline: the notebook's own functions (tests/notebook_transcript.py) and the app engine run on
+1. Offline: the reference functions (tests/reference_transcript.py) and the app engine run on
    IDENTICAL synthetic inputs and must agree to floating-point precision (atol 1e-12).
 2. Live (marked `network`, skipped if Yahoo/FRED are unreachable): the app on today's data vs
-   (a) the notebook's printed outputs at display precision, and (b) a full-precision run of the
-   notebook code saved on 2026-11-30 (tests/fixtures). Tolerance for (b) is 1e-5, because Yahoo's
-   adjusted prices differ by ~1e-6 between downloads; weights and the VIX reference are exact.
+   (a) the reported reference results at their precision, and (b) a full-precision reference run
+   saved on 2026-11-30 (tests/fixtures). Tolerance for (b) is 1e-5, because Yahoo's adjusted prices
+   differ by ~1e-6 between downloads; weights and the VIX reference are exact.
 """
 import json
 import os
@@ -16,18 +16,18 @@ import pytest
 
 from src import config as C
 from src import metrics as M
-from src import notebook_reference as NR
+from src import reference as NR
 from src import robustness as R
 from src import simulation as SIM
 from src.portfolio import Scenario, run
-from tests import notebook_transcript as NB
+from tests import reference_transcript as NB
 
 ATOL = 1e-12
 
 
 @pytest.fixture(scope="module")
 def both(raw, market):
-    nb = NB.notebook_pipeline(*raw, START=C.START, END=C.END)
+    nb = NB.reference_pipeline(*raw, START=C.START, END=C.END)
     app = run(market, Scenario())
     return nb, app
 
@@ -82,10 +82,10 @@ def test_breakeven_fixed_mix_and_robustness(both, market):
             assert timing.loc[name, k] == pytest.approx(v, abs=ATOL), (name, k)
 
 
-def test_monte_carlo_matches_notebook_loop(both):
+def test_monte_carlo_matches_reference_loop(both):
     nb, app = both
     n_sim = 300                                   # full 10,000 is checked in the live test
-    ps, pb, dds, ddb = NB.notebook_monte_carlo(nb["strategy"], nb["benchmark"], n_sim, 120, 12, 2270)
+    ps, pb, dds, ddb = NB.reference_monte_carlo(nb["strategy"], nb["benchmark"], n_sim, 120, 12, 2270)
     sim, _ = SIM.paired_bootstrap(app.returns[[C.STRATEGY, C.BENCHMARK]], n_sim=n_sim)
     np.testing.assert_allclose(sim[C.STRATEGY]["paths"], ps, atol=ATOL)
     np.testing.assert_allclose(sim[C.BENCHMARK]["paths"], pb, atol=ATOL)
@@ -104,7 +104,7 @@ def live():
 
 
 @pytest.mark.network
-def test_live_matches_notebook_printed_outputs(live):
+def test_live_matches_reported_results(live):
     r = run(live, Scenario())
     t = M.performance_table(r.returns, r.rf)
     be = R.breakeven_cost(r)
@@ -116,8 +116,8 @@ def test_live_matches_notebook_printed_outputs(live):
 
 
 @pytest.mark.network
-def test_live_matches_full_precision_notebook_run(live):
-    path = os.path.join(os.path.dirname(__file__), "fixtures", "notebook_run_2026-11-30.json")
+def test_live_matches_full_precision_reference_run(live):
+    path = os.path.join(os.path.dirname(__file__), "fixtures", "reference_run_2026-11-30.json")
     ref = json.load(open(path, encoding="utf-8"))
     r = run(live, Scenario())
     assert r.vix_ref == pytest.approx(ref["vix_ref"], abs=1e-12)

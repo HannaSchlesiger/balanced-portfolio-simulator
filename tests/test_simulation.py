@@ -1,4 +1,4 @@
-"""Paired block bootstrap: same RNG as the notebook, pairing, shapes and statistics."""
+"""Paired block bootstrap: same RNG as the reference implementation, pairing, shapes and statistics."""
 import numpy as np
 import pandas as pd
 import pytest
@@ -7,8 +7,8 @@ from src import config as C
 from src import simulation as SIM
 
 
-def notebook_indices(n_obs, n_sim, n_months, block, seed):
-    """Index generation exactly as in notebook cell 50 (global legacy RNG)."""
+def reference_indices(n_obs, n_sim, n_months, block, seed):
+    """Index generation exactly as in the reference implementation (global legacy RNG)."""
     np.random.seed(seed)
     out = []
     for _ in range(n_sim):
@@ -17,9 +17,9 @@ def notebook_indices(n_obs, n_sim, n_months, block, seed):
     return np.array(out)
 
 
-def test_indices_identical_to_notebook():
+def test_indices_identical_to_reference():
     np.testing.assert_array_equal(SIM.block_indices(237, 500, 120, 12, 2270),
-                                  notebook_indices(237, 500, 120, 12, 2270))
+                                  reference_indices(237, 500, 120, 12, 2270))
 
 
 def test_fixed_seed_reproducible_and_seed_matters():

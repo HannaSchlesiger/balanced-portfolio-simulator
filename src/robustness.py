@@ -1,4 +1,4 @@
-"""Robustness checks of notebook Section 6 (cost sensitivity, breakeven, signal timing,
+"""Robustness checks (cost sensitivity, breakeven, signal timing,
 limits, fixed-mix diagnostic, longer history) plus a transparent bounds-sensitivity grid."""
 from dataclasses import replace
 
@@ -11,7 +11,7 @@ from src.portfolio import Scenario, backtest, net_of_cost, run
 
 
 def cost_sensitivity(result, costs_bps=C.COST_GRID_BPS):
-    """Same gross returns and turnover, different cost rates (notebook Section 6)."""
+    """Same gross returns and turnover, different cost rates."""
     rows = []
     g, to, rf = result.gross, result.turnover, result.rf
     for bp in costs_bps:
@@ -31,7 +31,7 @@ def cost_sensitivity(result, costs_bps=C.COST_GRID_BPS):
 
 
 def breakeven_cost(result, max_bp=100):
-    """Notebook: raise cost in 1 bp steps until the strategy's Sharpe falls below the benchmark's.
+    """Raise cost in 1 bp steps until the strategy's Sharpe falls below the benchmark's.
 
     Returns (bp, sharpe_s, sharpe_b) at the first crossing, ("already_below", ...) if the strategy
     is below at 0 bp, or None if no crossing up to `max_bp`.
@@ -47,7 +47,7 @@ def breakeven_cost(result, max_bp=100):
 
 
 def timing_and_bounds(data, s: Scenario):
-    """Notebook Section 6.1: identical backtest with other signals or with 0-100% limits."""
+    """Identical backtest with other signals or with 0-100% limits."""
     variants = {
         "Main rule (VIX day before month-end)": replace(s, signal="previous_day"),
         "Same-day month-end VIX": replace(s, signal="same_day"),
@@ -65,7 +65,7 @@ def timing_and_bounds(data, s: Scenario):
 
 
 def fixed_mix(data, result):
-    """Notebook Section 5.3: fixed weight = strategy's average held weight (known only ex post)."""
+    """Fixed-mix diagnostic: fixed weight = strategy's average held weight (known only ex post)."""
     w_avg = result.w_held.mean()
     asset_returns = data.returns.loc[result.returns.index]
     const = pd.Series(w_avg, index=asset_returns.index)
@@ -77,7 +77,7 @@ def fixed_mix(data, result):
 
 
 def long_history(long_returns, rf_long, vix_signal, s: Scenario = Scenario()):
-    """Notebook Section 6.2: VFITX for IEI, expanding-mean VIX reference, first return Jan 1994."""
+    """Longer history: VFITX for IEI, expanding-mean VIX reference, first return Jan 1994."""
     vix_ref_expanding = vix_signal.expanding().mean()
     w_target = (s.base * vix_ref_expanding / vix_signal).clip(s.w_min, s.w_max)
     w_held = w_target.shift(1).reindex(long_returns.index)

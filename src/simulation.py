@@ -1,8 +1,8 @@
-"""Paired block bootstrap of notebook Section 7.
+"""Paired block bootstrap of the realised strategy and benchmark returns.
 
-The random block starts are drawn exactly as in the notebook: a legacy NumPy generator seeded
+The random block starts are drawn exactly as in the reference implementation: a legacy NumPy generator seeded
 with SEED, then one `randint(0, T - BLOCK + 1, n_blocks)` call per simulated path. The
-notebook's global `np.random.seed` / `np.random.randint` use the same legacy generator, so the
+reference's global `np.random.seed` / `np.random.randint` use the same legacy generator, so the
 indices are identical (checked in tests/test_simulation.py). Only the arithmetic on the drawn
 months is vectorised.
 """
@@ -22,7 +22,7 @@ def block_indices(n_obs, n_sim=C.N_SIM, n_months=C.N_MONTHS, block=C.BLOCK, seed
     idx = np.empty((n_sim, n_months), dtype=np.int64)
     offsets = np.arange(block)
     for i in range(n_sim):
-        starts = rng.randint(0, n_obs - block + 1, n_blocks)       # same call as the notebook
+        starts = rng.randint(0, n_obs - block + 1, n_blocks)       # same call as the reference
         idx[i] = (starts[:, None] + offsets).ravel()
     return idx
 

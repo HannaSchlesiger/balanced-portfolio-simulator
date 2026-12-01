@@ -1,4 +1,4 @@
-"""Data download and validation, following notebook Section 2.
+"""Data download and validation for the backtest.
 
 Nothing here fills gaps or invents observations: if a provider returns incomplete data,
 a `DataError` is raised and the app shows the message instead of results.
@@ -68,7 +68,7 @@ def fetch_tbill():
 
 
 def build_market_data(prices, vix_daily, tbill):
-    """Turn raw downloads into the notebook's monthly inputs, with its safety checks."""
+    """Turn raw downloads into the monthly backtest inputs, with safety checks."""
     expected = pd.date_range(C.START, pd.Timestamp(C.END) - pd.offsets.MonthBegin(), freq="MS")
     if set(prices.columns) != {C.EQUITY, C.BOND} or not prices.index.equals(expected):
         raise DataError("A monthly SPY or IEI price is missing from the official sample.")
@@ -86,7 +86,7 @@ def build_market_data(prices, vix_daily, tbill):
     if signal.reindex(expected).isna().any():
         raise DataError("A monthly VIX signal is missing inside the sample.")
 
-    returns = (prices / prices.shift(1) - 1).dropna()          # simple returns (notebook Section 2)
+    returns = (prices / prices.shift(1) - 1).dropna()          # simple returns
     rf = (tbill / 100 / 12).reindex(returns.index)             # A4: % p.a. -> decimal per month
     if rf.isna().any():
         raise DataError("FRED is missing the T-bill rate for some sample months.")
@@ -95,20 +95,20 @@ def build_market_data(prices, vix_daily, tbill):
 
 
 def load_market_data():
-    """Official notebook inputs: monthly SPY/IEI, daily VIX from 1990, FRED TB3MS."""
+    """Official inputs: monthly SPY/IEI, daily VIX from 1990, FRED TB3MS."""
     prices = _yf_close([C.EQUITY, C.BOND], C.START, C.END, interval="1mo")
     vix_daily = _yf_close([C.VIX_TICKER], C.VIX_REF_START, C.END)[C.VIX_TICKER]
     return build_market_data(prices, vix_daily, fetch_tbill())
 
 
 def load_daily_returns():
-    """Daily total-return series of SPY and IEI (notebook Section 6.3)."""
+    """Daily total-return series of SPY and IEI (intramonth drawdown check)."""
     daily = _yf_close([C.EQUITY, C.BOND], C.START, C.END)
     return (daily / daily.shift(1) - 1).dropna()
 
 
 def load_long_history(tbill):
-    """SPY and VFITX monthly from Dec 1993 (notebook Section 6.2). VFITX plays IEI's role."""
+    """SPY and VFITX monthly from Dec 1993 (longer-history check). VFITX plays IEI's role."""
     prices = _yf_close([C.EQUITY, C.LONG_BOND], C.LONG_START, C.END, interval="1mo")
     returns = (prices / prices.shift(1) - 1).dropna().rename(columns={C.LONG_BOND: C.BOND})
     rf = (tbill / 100 / 12).reindex(returns.index)
