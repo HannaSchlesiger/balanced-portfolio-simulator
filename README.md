@@ -3,8 +3,8 @@
 *Intelligent allocation. Disciplined risk management.*
 
 Interactive companion to the **2270 Financial Modeling group assignment (Nova SBE), Group AZ**:
-Marie Pelz, Hanna Amelie Schlesiger, Youssef Filali, Mohamed Imad Boukhsibi, Bérénice Jedersberger,
-Denis Kurtanovic.
+Mohamed Imad Boukhsibi, Youssef Filali, Bérénice Jedersberger, Denis Kurtanovic,
+Marie Pelz, Hanna Amelie Schlesiger.
 
 - **Live app:** https://balanceinvest-fm.streamlit.app/
 - **Source code:** https://github.com/HannaSchlesiger/balanced-portfolio-simulator
