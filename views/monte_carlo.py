@@ -36,6 +36,42 @@ def bucket_bars(values, edges, labels):
     return fig
 
 
+def fan_chart(fans, n_months, initial):
+    x = np.arange(n_months + 1) / 12
+    fig = go.Figure()
+    for n in (B, S):
+        f = fans[n] * initial
+        fig.add_scatter(x=x, y=f[95], mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip")
+        fig.add_scatter(x=x, y=f[5], mode="lines", line=dict(width=0), fill="tonexty", fillcolor=BAND[n],
+                        name=f"{n} 5th–95th", hoverinfo="skip")
+        fig.add_scatter(x=x, y=f[50], mode="lines", name=f"{n} median",
+                        line=dict(color=CH.color(n), width=2.1, dash=CH.dash(n)),
+                        hovertemplate="$%{y:,.0f}<extra>" + n + " median</extra>")
+    fig.add_hline(y=initial, line=dict(color=CH.LINE2, width=1))
+    CH.layout(fig, None, "$,.0f", x_title="Years", height=360)
+    return fig
+
+
+def distribution_chart(values, x_format):
+    """Compare the share of paths in common, equal-width bins."""
+    edges = np.histogram_bin_edges(np.concatenate([values[n] for n in PAIR]), bins=40)
+    centers = (edges[:-1] + edges[1:]) / 2
+    fig = go.Figure()
+    for n in (B, S):
+        counts, _ = np.histogram(values[n], bins=edges)
+        fig.add_bar(
+            x=centers, y=counts / len(values[n]), width=np.diff(edges), name=n,
+            marker_color=CH.color(n), opacity=0.65,
+            customdata=np.column_stack((edges[:-1], edges[1:])),
+            hovertemplate=("%{customdata[0]:" + x_format + "} to %{customdata[1]:" + x_format
+                           + "}<br>%{y:.1%} of paths<extra>" + n + "</extra>"),
+        )
+    CH.layout(fig, "Share of paths", ".0%", height=270, hover="closest")
+    fig.update_layout(barmode="overlay")
+    fig.update_xaxes(tickformat=x_format)
+    return fig
+
+
 def render():
     s = U.checked_scenario()
     head_l, head_r = st.columns([2.6, 1.4], vertical_alignment="bottom")
@@ -69,19 +105,7 @@ def render():
     with ui.card("fan"):
         ui.card_header("Simulated portfolio value", f"Median and 5th–95th percentile band · {C.N_SIM:,} paired paths · "
                                                     f"blocks of {C.BLOCK} months · seed {C.SEED}")
-        x = np.arange(n_months + 1) / 12
-        fig = go.Figure()
-        for n in (B, S):
-            f = fans[n] * initial
-            fig.add_scatter(x=x, y=f[95], mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip")
-            fig.add_scatter(x=x, y=f[5], mode="lines", line=dict(width=0), fill="tonexty", fillcolor=BAND[n],
-                            name=f"{n} 5th–95th", hoverinfo="skip")
-            fig.add_scatter(x=x, y=f[50], mode="lines", name=f"{n} median",
-                            line=dict(color=CH.color(n), width=2.1, dash=CH.dash(n)),
-                            hovertemplate="$%{y:,.0f}<extra>" + n + " median</extra>")
-        fig.add_hline(y=initial, line=dict(color=CH.LINE2, width=1))
-        CH.layout(fig, None, "$,.0f", x_title="Years", height=360)
-        CH.show(fig, "mc_fan")
+        CH.show(fan_chart(fans, n_months, initial), "mc_fan")
 
     a, b = st.columns(2)
     with a, ui.card("term"):
