@@ -74,7 +74,7 @@ def render():
         dict(label="5th percentile (bad case)", value=ui.usd(sv["5th percentile (bad case)"] * initial),
              sub=f"Benchmark {ui.usd(bv['5th percentile (bad case)'] * initial)}"),
         dict(label="Probability of a loss", value=ui.pct(sv["Probability of a loss"], 1),
-             sub=f"Benchmark {ui.pct(bv['Probability of a loss'], 1)}", tip="Share of paths ending below the initial investment."),
+             sub=f"Benchmark {ui.pct(bv['Probability of a loss'], 1)}"),
         dict(label="P(drawdown worse than −15%)", value=ui.pct(sv[dd_label], 1),
              delta=ui.pp(sv[dd_label] - bv[dd_label], 1), good=sv[dd_label] <= bv[dd_label],
              sub=f"Benchmark {ui.pct(bv[dd_label], 1)}"),

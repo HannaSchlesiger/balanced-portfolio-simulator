@@ -34,25 +34,20 @@ def render():
     fv_s, fv_b = initial * g("Value of $1 at end"), initial * g("Value of $1 at end", B)
     ui.kpi_row([
         dict(label="Final portfolio value", value=ui.usd(fv_s), delta=f"{'+' if fv_s >= fv_b else '−'}{ui.usd(abs(fv_s - fv_b))}",
-             good=fv_s >= fv_b, sub=f"Benchmark {ui.usd(fv_b)}",
-             tip=f"{ui.usd(initial)} invested at the {wealth.index[0]:%b %Y} month-end, net of trading costs."),
+             good=fv_s >= fv_b, sub=f"Benchmark {ui.usd(fv_b)}"),
         dict(label="Annualized return (CAGR)", value=ui.pct(g("Geometric return (CAGR)")),
              delta=ui.pp(g("Geometric return (CAGR)") - g("Geometric return (CAGR)", B)),
              good=g("Geometric return (CAGR)") >= g("Geometric return (CAGR)", B),
-             sub=f"Arithmetic {ui.pct(g('Average return (ann.)'))}",
-             tip="CAGR = compound growth rate actually earned. Arithmetic = 12 × mean monthly return."),
+             sub=f"Arithmetic {ui.pct(g('Average return (ann.)'))}"),
         dict(label="Annualized volatility", value=ui.pct(g("Volatility (ann.)")),
              delta=ui.pp(g("Volatility (ann.)") - g("Volatility (ann.)", B)),
-             good=g("Volatility (ann.)") <= g("Volatility (ann.)", B), sub=f"Benchmark {ui.pct(g('Volatility (ann.)', B))}",
-             tip="√12 × standard deviation of monthly returns. Lower means a smoother path."),
+             good=g("Volatility (ann.)") <= g("Volatility (ann.)", B), sub=f"Benchmark {ui.pct(g('Volatility (ann.)', B))}"),
         dict(label="Sharpe ratio", value=ui.num(g("Sharpe ratio")),
              delta=ui.num(g("Sharpe ratio") - g("Sharpe ratio", B), sign=True),
-             good=g("Sharpe ratio") >= g("Sharpe ratio", B), sub=f"Benchmark {ui.num(g('Sharpe ratio', B))}",
-             tip="Annualized excess return over 3-month T-bills ÷ annualized volatility of excess returns."),
+             good=g("Sharpe ratio") >= g("Sharpe ratio", B), sub=f"Benchmark {ui.num(g('Sharpe ratio', B))}"),
         dict(label="Maximum drawdown", value=ui.pct(g("Max drawdown")),
              delta=ui.pp(g("Max drawdown") - g("Max drawdown", B)),
-             good=g("Max drawdown") >= g("Max drawdown", B), sub=f"Benchmark {ui.pct(g('Max drawdown', B))}",
-             tip="Largest fall from a previous peak on month-end values. A smaller loss is better."),
+             good=g("Max drawdown") >= g("Max drawdown", B), sub=f"Benchmark {ui.pct(g('Max drawdown', B))}"),
     ])
 
     # ------------------------------------------------------------------ row 2: performance + holdings

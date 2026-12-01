@@ -117,8 +117,6 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 .bi-delta.pos {{ color: var(--pos); background: var(--posbg); }}
 .bi-delta.neg {{ color: var(--neg); background: var(--negbg); }}
 .bi-delta.neu {{ color: var(--muted); background: var(--subtle); }}
-.bi-info {{ color: var(--faint); cursor: help; font-size: 11px; border:1px solid var(--border); border-radius:50%;
-    width:15px; height:15px; display:inline-flex; align-items:center; justify-content:center; }}
 
 /* tables */
 .bi-table {{ width:100%; border-collapse: collapse; font-size: 13px; }}
@@ -298,11 +296,10 @@ def delta_html(text, good):
     return f"<span class='bi-delta {cls}'>{escape(text)}</span>"
 
 
-def kpi(label, value, sub=None, delta=None, good=None, tip=None):
-    info = f"<span class='bi-info' title='{escape(tip, quote=True)}'>i</span>" if tip else ""
+def kpi(label, value, sub=None, delta=None, good=None):
     d = delta_html(delta, good) if delta else ""
     s = f"<span>{sub}</span>" if sub else ""
-    return (f"<div class='bi-kpi'><div class='l'><span>{escape(label)}</span>{info}</div>"
+    return (f"<div class='bi-kpi'><div class='l'><span>{escape(label)}</span></div>"
             f"<div class='v'>{escape(value)}</div>"
             f"<div class='s'>{d}{s}</div></div>")
 

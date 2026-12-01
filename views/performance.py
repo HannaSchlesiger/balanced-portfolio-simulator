@@ -37,12 +37,10 @@ def render():
              good=g("Volatility (ann.)") <= g("Volatility (ann.)", B), sub=f"Benchmark {ui.pct(g('Volatility (ann.)', B))}"),
         dict(label="Sharpe ratio", value=ui.num(g("Sharpe ratio")), delta=ui.num(g("Sharpe ratio") - g("Sharpe ratio", B), sign=True),
              good=g("Sharpe ratio") >= g("Sharpe ratio", B), sub=f"Benchmark {ui.num(g('Sharpe ratio', B))}"),
-        dict(label="Alpha p.a.", value=ui.pct(g("Alpha (ann.)"), sign=True), sub=f"t-stat {ui.num(g('t-stat of alpha'), 2)}",
-             tip="12 × intercept of the excess-return regression on the 40/60 benchmark."),
+        dict(label="Alpha p.a.", value=ui.pct(g("Alpha (ann.)"), sign=True), sub=f"t-stat {ui.num(g('t-stat of alpha'), 2)}"),
         dict(label="Beta vs 40/60", value=ui.num(g("Beta")), sub="not annualized"),
         dict(label="Information ratio", value=ui.num(g("Information ratio (tracking error)"), sign=True),
-             sub=f"regression IR {ui.num(g('Information ratio (regression)'), sign=True)}",
-             tip="Headline: active return ÷ tracking error. Regression IR: 12α ÷ (√12 σ(ε))."),
+             sub=f"regression IR {ui.num(g('Information ratio (regression)'), sign=True)}"),
     ])
 
     with ui.card("wealth"):
