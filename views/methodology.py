@@ -49,7 +49,7 @@ def render():
     with a, ui.card("data"):
         ui.card_header("Data", f"{len(d.returns)} monthly returns · Feb 2007 – Oct 2026")
         view = pd.DataFrame({
-            "Source": ["<a href='https://finance.yahoo.com/'>Yahoo Finance</a>, auto_adjust=True",
+            "Source": ["<a href='https://finance.yahoo.com/'>Yahoo Finance</a>",
                        "Yahoo Finance · <a href='https://www.cboe.com/tradable_products/vix/'>Cboe</a> index",
                        "<a href='https://fred.stlouisfed.org/series/TB3MS'>FRED TB3MS</a>",
                        "Yahoo Finance", "Yahoo Finance"],
