@@ -106,8 +106,10 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 .bi-pill b {{ color: var(--ink); font-weight: 500; }}
 
 /* KPI */
+.bi-kpi-row {{ display: grid; grid-template-columns: repeat(var(--kpi-columns), minmax(0, 1fr));
+    grid-auto-rows: 1fr; gap: 1rem; }}
 .bi-kpi {{ background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px 13px 16px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.025); height: 100%; container-type: inline-size; }}
+    box-shadow: 0 1px 2px rgba(0,0,0,0.025); container-type: inline-size; }}
 .bi-kpi .l {{ font-size: 12px; color: var(--muted); display:flex; justify-content:space-between; align-items:center; }}
 .bi-kpi .v {{ font-weight: 500; color: var(--ink); letter-spacing: -0.02em; margin: 6px 0 6px 0; line-height:1.1; }}
 .bi-kpi .s {{ font-size: 12px; color: var(--muted); display:flex; gap:8px; align-items:center; flex-wrap: wrap; }}
@@ -174,9 +176,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 .bi-disc {{ font-size: 12px; color: var(--muted); border-left: 2px solid var(--border); padding: 2px 0 2px 10px; }}
 @media (max-width: 1100px) {{ .bi-steps {{ grid-template-columns: repeat(2, 1fr); }} }}
 @media (max-width: 640px) {{ .block-container {{ padding: 0.6rem 0.9rem 2rem; }} .bi-steps {{ grid-template-columns: 1fr; }}
-  [class*="st-key-kpirow"] [data-testid="stHorizontalBlock"] {{ flex-wrap: wrap !important; gap: 0.6rem !important; }}
-  [class*="st-key-kpirow"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
-    min-width: calc(50% - 0.3rem) !important; flex: 1 1 calc(50% - 0.3rem) !important; width: calc(50% - 0.3rem) !important; }}
+  .bi-kpi-row {{ grid-template-columns: repeat(min(2, var(--kpi-columns)), minmax(0, 1fr)); gap: 0.6rem; }}
   .bi-kpi {{ padding: 11px 12px; }} .bi-kpi .s {{ font-size: 11px; }}
   .bi-kpi .s > span:not(.bi-delta) {{ display: block; width: 100%; }}
   .stApp .katex-display > .katex {{ font-size: 0.82em; }}
@@ -215,8 +215,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 @media (max-width: 1100px) {{ .stApp .bi-kpi .v {{ --kpi-max-size: 24px; }} }}
 @media (max-width: 640px) {{ .stApp .bi-kpi .v {{ --kpi-max-size: 21px; }} }}
 @media (max-width: 360px) {{
-  [class*="st-key-kpirow"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
-    min-width: 100% !important; flex: 1 1 100% !important; width: 100% !important; }} }}
+  .bi-kpi-row {{ grid-template-columns: minmax(0, 1fr); }} }}
 .bi-kpi .s {{ gap: 6px; }}
 </style>
 """
@@ -303,23 +302,18 @@ def kpi(label, value, sub=None, delta=None, good=None, tip=None):
     info = f"<span class='bi-info' title='{escape(tip, quote=True)}'>i</span>" if tip else ""
     d = delta_html(delta, good) if delta else ""
     s = f"<span>{sub}</span>" if sub else ""
-    # Reserve room for the full value based on the card's content width.
-    fit_size = 145 / max(1, len(value))
     return (f"<div class='bi-kpi'><div class='l'><span>{escape(label)}</span>{info}</div>"
-            f"<div class='v' style='--kpi-fit-size:{fit_size:.2f}cqw'>{escape(value)}</div>"
+            f"<div class='v'>{escape(value)}</div>"
             f"<div class='s'>{d}{s}</div></div>")
 
 
-_kpi_rows = {"n": 0}
-
-
 def kpi_row(items):
-    """A row of KPI cards; on phones the row wraps to two cards per line."""
-    _kpi_rows["n"] += 1
-    with st.container(key=f"kpirow-{_kpi_rows['n']}"):
-        for col, item in zip(st.columns(len(items)), items):
-            with col:
-                html(kpi(**item))
+    """Render equal-sized cards with a shared font size based on the longest value."""
+    longest_value = max(len(item["value"]) for item in items)
+    fit_size = 145 / max(1, longest_value)
+    cards = "".join(kpi(**item) for item in items)
+    html(f"<div class='bi-kpi-row' style='--kpi-columns:{len(items)}; --kpi-fit-size:{fit_size:.2f}cqw'>"
+         f"{cards}</div>")
 
 
 def table(df, right=None, notes=None, first_label=None, highlight=None):
