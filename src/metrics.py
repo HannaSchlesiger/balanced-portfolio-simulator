@@ -1,7 +1,7 @@
 """Performance measures, transcribed from notebook Section 5.
 
 The only change to the notebook: ratios with a zero (or undefined) denominator return NaN,
-which the app shows as "N/A", instead of dividing by zero.
+which the app shows as "–", instead of dividing by zero.
 """
 import numpy as np
 import pandas as pd
@@ -67,7 +67,7 @@ def performance_table(returns, rf):
 
 def fmt_value(row, x, pct_digits=2):
     if x is None or pd.isna(x):
-        return "N/A"
+        return "–"
     if row in PCT_ROWS:
         return f"{x:.{pct_digits}%}"
     if row == "Value of $1 at end":

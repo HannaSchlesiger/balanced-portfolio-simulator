@@ -15,8 +15,7 @@ def header(pages, current_key):
         f"<div class='bi-brand'><div class='bi-logo'>{ui.LOGO}</div><span class='bi-word'>BalanceInvest</span>"
         "<span class='bi-sep'>/</span><span class='bi-subbrand'>Portfolio Research</span></div>",
         unsafe_allow_html=True)
-    top_r.markdown("<div class='bi-org' style='text-align:right'>Nova SBE · Financial Modeling</div>",
-                   unsafe_allow_html=True)
+    top_r.markdown("<div class='bi-org' style='text-align:right'>Group AZ</div>", unsafe_allow_html=True)
     top_t.toggle("Academic view", key="academic",
                  help="Adds formulas, assumptions, sample sizes and the reproducibility check. "
                       "Both views use identical calculations.")

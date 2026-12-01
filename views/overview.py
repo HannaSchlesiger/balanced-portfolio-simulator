@@ -25,7 +25,7 @@ def render():
     head_l, head_r = st.columns([3, 2], vertical_alignment="bottom")
     with head_l:
         ui.page_title("Portfolio overview",
-                      "Volatility-managed 40/60 · SPY and IEI · for risk-averse US investors approaching retirement")
+                      "Volatility-managed 40/60 portfolio of SPY and IEI, compared with a fixed 40/60 benchmark")
     with head_r:
         ui.html(f"<div style='text-align:right'>{ui.scenario_chip(s.is_official(), s.describe())}</div>")
 
@@ -44,7 +44,7 @@ def render():
         dict(label="Annualized volatility", value=ui.pct(g("Volatility (ann.)")),
              delta=ui.pp(g("Volatility (ann.)") - g("Volatility (ann.)", B)),
              good=g("Volatility (ann.)") <= g("Volatility (ann.)", B), sub=f"Benchmark {ui.pct(g('Volatility (ann.)', B))}",
-             tip="√12 × standard deviation of monthly returns. Lower is better for this client."),
+             tip="√12 × standard deviation of monthly returns. Lower means a smoother path."),
         dict(label="Sharpe ratio", value=ui.num(g("Sharpe ratio")),
              delta=ui.num(g("Sharpe ratio") - g("Sharpe ratio", B), sign=True),
              good=g("Sharpe ratio") >= g("Sharpe ratio", B), sub=f"Benchmark {ui.num(g('Sharpe ratio', B))}",

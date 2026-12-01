@@ -167,11 +167,11 @@ def scenario_banner(s: P.Scenario):
 
 
 def pct(x, d=2):
-    return "N/A" if x is None or pd.isna(x) else f"{x:.{d}%}"
+    return "–" if x is None or pd.isna(x) else f"{x:.{d}%}"
 
 
 def num(x, d=3):
-    return "N/A" if x is None or pd.isna(x) else f"{x:.{d}f}"
+    return "–" if x is None or pd.isna(x) else f"{x:.{d}f}"
 
 
 _academic_count = {"n": 0}

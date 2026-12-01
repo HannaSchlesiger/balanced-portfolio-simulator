@@ -15,8 +15,6 @@ ORDER = ["Average return (ann.)", "Geometric return (CAGR)", "Volatility (ann.)"
          "Max drawdown", "Value of $1 at end", "Alpha (ann.)", "Beta", "t-stat of alpha",
          "Information ratio (tracking error)", "Return difference (ann.)", "Tracking error (ann.)",
          "Information ratio (regression)"]
-REQUIRED = {"Average return (ann.)", "Volatility (ann.)", "Sharpe ratio", "Alpha (ann.)", "Beta",
-            "Information ratio (tracking error)"}
 HIGHER_BETTER = {"Average return (ann.)": True, "Geometric return (CAGR)": True, "Volatility (ann.)": False,
                  "Sharpe ratio": True, "Max drawdown": True, "Value of $1 at end": True}
 
@@ -26,7 +24,7 @@ def render():
     matched = st.session_state.sc_matched and abs(s.base - C.W_BASE) > 1e-12
     r = U.run(s, matched=matched)
     t = U.perf_table(s, matched=matched)
-    ui.page_title("Performance", "Every measure the assignment requires, with what it means for the client.",
+    ui.page_title("Performance", "Return, risk and risk-adjusted measures against the 40/60 benchmark, each interpreted.",
                   ui.scenario_chip(s.is_official(), s.describe()))
 
     g = lambda k, c=S: t.loc[k, c]
@@ -57,11 +55,10 @@ def render():
         CH.lines(r.wealth[cols], None, ".2f", key="perf_wealth", height=330, log=(scale == "Log"))
 
     with ui.card("table"):
-        ui.card_header("Performance measures", "Monthly data, net of costs · ★ required by the assignment · "
-                                               "relative measures vs the 40/60 benchmark · N/A = not defined")
+        ui.card_header("Performance measures", "Monthly data, net of costs · relative measures vs the 40/60 benchmark · – = not defined")
         rows = {}
         for k in ORDER:
-            label = ("★ " if k in REQUIRED else "") + k
+            label = k
             vals = {}
             for col in t.columns:
                 v = t.loc[k, col]

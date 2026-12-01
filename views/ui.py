@@ -211,22 +211,22 @@ def _minus(t):
 
 def pct(x, d=2, sign=False):
     if x is None or pd.isna(x):
-        return "N/A"
+        return "–"
     return _minus(f"{x:+.{d}%}" if sign else f"{x:.{d}%}")
 
 
 def num(x, d=3, sign=False):
     if x is None or pd.isna(x):
-        return "N/A"
+        return "–"
     return _minus(f"{x:+.{d}f}" if sign else f"{x:.{d}f}")
 
 
 def usd(x, d=0):
-    return "N/A" if x is None or pd.isna(x) else f"${x:,.{d}f}"
+    return "–" if x is None or pd.isna(x) else f"${x:,.{d}f}"
 
 
 def pp(x, d=2):
-    return "N/A" if x is None or pd.isna(x) else _minus(f"{x * 100:+.{d}f} pp")
+    return "–" if x is None or pd.isna(x) else _minus(f"{x * 100:+.{d}f} pp")
 
 
 # ----------------------------------------------------------------------------- layout pieces
@@ -299,7 +299,7 @@ def table(df, right=None, notes=None, first_label=None, highlight=None):
         cells = f"<td>{idx}</td>"
         for c in df.columns:
             v = r[c]
-            v = "N/A" if v is None or (isinstance(v, float) and pd.isna(v)) else v
+            v = "–" if v is None or (isinstance(v, float) and pd.isna(v)) else v
             k = "r" if c in right else ("note" if c in notes else "")
             cells += f"<td class='{k}'>{v}</td>"
         rows.append(f"<tr{cls}>{cells}</tr>")

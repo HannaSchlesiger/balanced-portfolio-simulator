@@ -21,7 +21,7 @@ def _ok(*xs):
 
 
 def overview_summary(t):
-    """Five questions a professor or client asks first. `t` = metrics.performance_table."""
+    """Five questions a reader asks first. `t` = metrics.performance_table."""
     vol_s, vol_b = t.loc["Volatility (ann.)", S], t.loc["Volatility (ann.)", B]
     dd_s, dd_b = t.loc["Max drawdown", S], t.loc["Max drawdown", B]
     cagr_s, cagr_b = t.loc["Geometric return (CAGR)", S], t.loc["Geometric return (CAGR)", B]
@@ -57,14 +57,13 @@ def overview_summary(t):
 
     if lower_vol and lower_dd and cagr_s <= cagr_b:
         meaning = ("The trade-off is a smoother ride and a smaller worst-case loss in exchange for slightly lower "
-                   "growth. For someone close to retirement, a smaller loss right before withdrawals begin can "
-                   "matter more than a slightly higher final value.")
+                   "growth.")
     elif lower_vol and lower_dd:
         meaning = "In this sample the strategy combined lower risk with at least equal growth."
     else:
         meaning = ("The main reason to hold the strategy, lower risk, is not supported in this sample. "
-                   "A risk-averse investor should not rely on it under these assumptions.")
-    out["What does it mean for a risk-averse investor?"] = meaning
+                   "Under these assumptions the trade-off does not hold.")
+    out["What is the trade-off?"] = meaning
     out["Most important limitation"] = (
         "The advantage is small, comes mostly from crash periods, and rests on one ~20-year history. "
         "It does not protect when stocks and bonds fall together, as in 2022.")
@@ -89,7 +88,7 @@ METRIC_HELP = {
 
 
 def metric_reading(row, t):
-    """One sentence on what the value means for the target client."""
+    """One sentence on what the value means."""
     s, b = t.loc[row, S], t.loc[row, B] if B in t.columns else np.nan
     if not _ok(s):
         return "Not defined for this sample (zero or undefined denominator)."
@@ -97,7 +96,7 @@ def metric_reading(row, t):
         return f"The strategy averaged {pp(s - b)} a year versus the benchmark before compounding."
     if row == "Geometric return (CAGR)":
         return (f"{'Lower' if s < b else 'Higher'} realised growth ({pp(s - b)} a year): "
-                f"this is what a buy-and-hold client actually earned.")
+                f"this is the growth actually realised.")
     if row == "Volatility (ann.)":
         return f"{'Less' if s < b else 'More'} variable returns ({pp(s - b)}), the strategy's main design goal."
     if row == "Sharpe ratio":
@@ -105,7 +104,7 @@ def metric_reading(row, t):
                 "Small differences in Sharpe ratios are usually within statistical noise.")
     if row == "Max drawdown":
         return (f"The worst month-end loss was {abs(s):.1%} versus {abs(b):.1%}: "
-                f"{'a smaller' if s > b else 'a larger'} loss for a client who cannot wait for a recovery.")
+                f"{'a smaller' if s > b else 'a larger'} loss along the way.")
     if row == "Value of $1 at end":
         return f"Every $10,000 became about ${s * 10_000:,.0f} versus ${b * 10_000:,.0f}."
     if row == "Alpha (ann.)":
@@ -191,8 +190,7 @@ def mc_sentences(summary, ahead, dd_label):
         f"In {ahead:.0%} of simulated periods the strategy finishes ahead of the benchmark: "
         f"{'lower risk, not higher return' if ahead < 0.5 else 'it usually ends ahead in these resampled histories'}.",
         f"A drawdown worse than −15% occurs in {s[dd_label]:.1%} of strategy paths versus {b[dd_label]:.1%} "
-        "for the benchmark. For a near-retiree this matters more than the median: a deep loss just before "
-        "withdrawals start cannot be waited out.",
+        "for the benchmark: the depth of losses along the way differs more than the median outcome.",
         f"The 5th-percentile outcome is {s['5th percentile (bad case)']:.2f} vs {b['5th percentile (bad case)']:.2f} per $1; "
         f"the median is {s['Median value of $1']:.2f} vs {b['Median value of $1']:.2f}.",
     ]

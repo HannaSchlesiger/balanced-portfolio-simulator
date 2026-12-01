@@ -1,4 +1,4 @@
-"""Strategy: thesis, client, assets, the rule, a VIX simulator and the allocation history."""
+"""Strategy: thesis, benchmark, assets, the rule, a VIX simulator and the allocation history."""
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -15,20 +15,20 @@ def render():
     s = U.checked_scenario()
     r = U.run(s)
     ref = r.vix_ref
-    ui.page_title("Strategy", "Less equity when expected volatility is high, more when markets are calm — within a fixed mandate.",
+    ui.page_title("Strategy", "Less equity when expected volatility is high, more when markets are calm — within fixed limits.",
                   ui.scenario_chip(s.is_official(), s.describe()))
 
-    # thesis / client / assets
+    # thesis / benchmark / assets
     a, b, c = st.columns(3)
     with a, ui.card("thesis"):
         ui.card_header("Investment thesis")
         st.markdown("Volatility clusters, and expected returns do not rise enough in stormy markets to pay for the extra "
                     "risk. Scaling equity by the inverse of the VIX keeps risk steadier than a static mix. Inspired by "
                     "Moreira & Muir (2017), *Volatility-Managed Portfolios*.")
-    with b, ui.card("client"):
-        ui.card_header("Target investor")
-        st.markdown("US investors close to retirement: long horizon, low tolerance for large losses, holding the "
-                    "portfolio in tax-advantaged accounts (IRA, 401(k)), where monthly rebalancing triggers no tax.")
+    with b, ui.card("bench"):
+        ui.card_header("Benchmark")
+        st.markdown("A fixed 40% SPY / 60% IEI portfolio, rebalanced back to 40/60 every month-end and charged the same "
+                    "trading costs. SPY alone is shown only for context.")
     with c, ui.card("assets"):
         ui.card_header("Underlying assets")
         ui.html("<table class='bi-table'><tbody>"
@@ -47,8 +47,8 @@ def render():
                 f"<span>Minimum<b>{s.w_min:.0%}</b></span><span>Maximum<b>{s.w_max:.0%}</b></span>"
                 f"<span>Signal<b>{'Previous-day close' if s.signal == 'previous_day' else C.SIGNALS[s.signal].split(' (')[0]}</b></span></div>")
     with b, ui.card("constraints"):
-        ui.card_header("Mandate constraints")
-        ui.rows([("Equity range", "set from client preferences, before any backtest", f"{s.w_min:.0%} – {s.w_max:.0%}", None),
+        ui.card_header("Constraints")
+        ui.rows([("Equity range", "fixed before any backtest", f"{s.w_min:.0%} – {s.w_max:.0%}", None),
                  ("Leverage / short selling", None, "None", None),
                  ("Rebalancing", "both portfolios", "Monthly", None),
                  ("Trading cost", "per unit of value traded", f"{s.cost_bps:g} bp", None)])
@@ -137,7 +137,7 @@ def render():
             "- **Previous-day signal:** VIX closes 15 minutes after the ETFs; using the prior close guarantees the signal "
             "is known before trading.\n"
             "- **Upper limit 60%:** a very low VIX does not mean low risk (lowest VIX close: Nov 2017, months before the "
-            "Feb 2018 spike); near-retirees should not exceed a balanced mandate.\n"
+            "Feb 2018 spike); the cap keeps equity at most at a balanced level.\n"
             "- **Lower limit 20%:** VIX peaks near market bottoms; keeping some equity limits missed recoveries and trading.")
 
     U.academic_note(

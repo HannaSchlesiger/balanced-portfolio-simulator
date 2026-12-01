@@ -66,7 +66,7 @@ def render_body(s):
             f"Same-day VIX (Sharpe {same['Sharpe ratio']:.3f}) is not fully known when the ETFs close, so it is optimistic. "
             f"With a one-month-old VIX the Sharpe ratio is {late['Sharpe ratio']:.3f} vs {bench['Sharpe ratio']:.3f} for the "
             f"benchmark: the rule needs to react quickly. Without limits the weight would range from {w_free.min():.0%} "
-            f"({w_free.idxmin():%b %Y}) to {w_free.max():.0%} ({w_free.idxmax():%b %Y}), outside a near-retiree's mandate.")
+            f"({w_free.idxmin():%b %Y}) to {w_free.max():.0%} ({w_free.idxmax():%b %Y}), far outside the 20–60% limits.")
 
     # ---------------------------------------------------------------- fixed mix + grid
     a, b = st.columns(2)

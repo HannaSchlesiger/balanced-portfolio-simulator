@@ -80,7 +80,7 @@ def render():
                  r"t_\alpha=\frac{\alpha}{\sigma(\varepsilon)/\sqrt T},\quad IR^{TE}=\frac{12\,\overline{R-R^b}}{\sqrt{12}\,\sigma(R-R^b)},"
                  r"\quad IR^{reg}=\frac{12\alpha}{\sqrt{12}\,\sigma(\varepsilon)}")
         st.caption("Beta is not annualized. Maximum drawdown uses month-end wealth with the starting $1 as the first peak. "
-                   "Undefined ratios are shown as N/A, never as zero. The alpha t-statistic ignores the estimation error "
+                   "Undefined ratios are shown as –, never as zero. The alpha t-statistic ignores the estimation error "
                    f"of beta. Monte Carlo: {C.N_SIM:,} paths × {C.N_MONTHS} months, blocks of {C.BLOCK}, seed {C.SEED}, "
                    "paired draws, nominal values.")
 
@@ -104,9 +104,5 @@ def render():
             ("Survivorship & hindsight", "Designed with knowledge of 2008–2022",
              "Two large surviving ETFs; the 1994–2006 check only partly addresses hindsight."),
             ("Statistics & taxes", "Small, uncertain edge; pre-tax",
-             "About 20 years and few crises; alpha is not significant. Returns are before taxes, for tax-advantaged accounts."),
+             "About 20 years and few crises; alpha is not significant. Returns are before taxes."),
         ])
-
-    ui.html(f"<div class='bi-disc'>{C.COURSE} · Group {C.GROUP}: {', '.join(C.MEMBERS)}.<br>"
-            f"Live app <a href='{C.APP_URL}'>{C.APP_URL}</a> · Source code <a href='{C.REPO_URL}'>{C.REPO_URL}</a><br>"
-            "Educational project. Not personalised investment advice.</div>")

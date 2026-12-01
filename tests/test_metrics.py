@@ -38,11 +38,12 @@ def test_tracking_error_ir():
 
 
 def test_undefined_ratios_are_nan_not_zero():
+    """Undefined ratios are NaN (shown as an en dash), never zero."""
     flat = pd.Series([0.01] * 6)
     assert np.isnan(M.performance(flat, pd.Series([0.01] * 6))["Sharpe ratio"])
     assert np.isnan(M.alpha_beta_ir(flat, flat, flat * 0)["Beta"])
     assert np.isnan(M.tracking_error_ir(flat, flat)["Information ratio (tracking error)"])
-    assert M.fmt_value("Sharpe ratio", np.nan) == "N/A"
+    assert M.fmt_value("Sharpe ratio", np.nan) == "–"
 
 
 def test_initial_wealth_is_first_peak():

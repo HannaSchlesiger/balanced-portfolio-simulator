@@ -103,7 +103,7 @@ def render():
         ui.card_header("How to read this")
         ui.insights([(c, h, b_) for (c, h), b_ in zip(
             [("Relative outcome", "Strategy vs benchmark on the same paths"),
-             ("Drawdown risk", "What matters most near retirement"), ("Range", "Bad case vs typical case")], I.mc_sentences(summary, ahead, dd_label))])
+             ("Drawdown risk", "Depth of losses along the way"), ("Range", "Bad case vs typical case")], I.mc_sentences(summary, ahead, dd_label))])
 
     ui.disclaimer(
         "These are historical bootstrap scenarios, not forecasts or guarantees. Each path strings together randomly drawn "
