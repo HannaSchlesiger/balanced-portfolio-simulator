@@ -19,7 +19,7 @@ results.
   and limits checks, fixed-mix diagnostic, longer-history VFITX check, daily drawdowns, regression vs SPY, most Monte
   Carlo outputs). These were added by transcribing the backtest code.
 - The previous app's stress periods (e.g. Oct 2007–Mar 2009, Feb–Mar 2020) were not part of the backtest. The app now
-  shows the backtest's crisis years (2008, 2020, 2022) and labels its own stress windows as *defined for the app*.
+  shows only the backtest's crisis years (2008, 2020, 2022).
 - An unrelated earlier VT/BND prototype was removed from the repository (it remains in the Git history).
 
 **Files created or modified:** `app.py`; `src/config.py`, `data.py`, `portfolio.py`, `metrics.py`, `robustness.py`,

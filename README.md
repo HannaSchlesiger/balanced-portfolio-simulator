@@ -29,7 +29,7 @@ All calculations reproduce the group's submitted backtest. Educational project; 
 | Overview | Five KPIs vs the benchmark, performance chart (growth of $1 or USD, linear/log), holdings with the latest target weights, allocation, risk dashboard, generated insights, drawdown history, crisis years |
 | Strategy | Thesis, benchmark, assets, the rule, constraints, rebalancing timeline, VIX allocation simulator, allocation and VIX history |
 | Performance | All required measures (avg. return, volatility, Sharpe, alpha, beta, IR) plus CAGR, MDD, TE, both IRs and the alpha t-stat, each interpreted; calendar years; relative wealth; rolling 36-month measures |
-| Risk Analytics | Drawdowns, deepest episodes, crisis years, stress windows, a **crisis explorer** (pick 2008, 2020, 2022 or a stress window), intramonth drawdowns; second tab: cost sensitivity and breakeven, signal timing, 0–100% limits, fixed-mix diagnostic, limits grid, 1994–2026 VFITX check |
+| Risk Analytics | Drawdowns, deepest episodes, crisis years, a **crisis explorer** (pick 2008, 2020 or 2022), intramonth drawdowns; second tab: cost sensitivity and breakeven, signal timing, 0–100% limits, fixed-mix diagnostic, limits grid, 1994–2026 VFITX check |
 | Scenario Lab | Investment amount, base/min/max equity, costs, sample period, VIX signal timing (previous day, same day, one month old), presets, matched static benchmark; results vs the official rule and the 40/60 benchmark; CSV/JSON exports |
 | Outlook | 10,000-path paired 12-month block bootstrap (seed 2270) with adjustable horizon and amount: fan chart, end-value and drawdown distributions |
 | Methodology | Data, formulas, safeguards, limitations and a live reproducibility check |

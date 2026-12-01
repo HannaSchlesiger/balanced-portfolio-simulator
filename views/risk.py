@@ -1,4 +1,4 @@
-"""Risk Analytics: drawdowns, crises and stress episodes; robustness and costs in a second tab."""
+"""Risk Analytics: drawdowns and crisis years; robustness and costs in a second tab."""
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -12,12 +12,8 @@ from views import robustness_page, ui
 
 S, B = C.STRATEGY, C.BENCHMARK
 PAIR = [S, B]
-# stress windows defined for this app (the crisis-year view uses calendar years 2008, 2020, 2022)
-APP_EPISODES = {
-    "Global Financial Crisis": ("2007-11", "2009-02"),
-    "COVID-19 shock": ("2020-02", "2020-03"),
-    "2022 inflation & rate shock": ("2022-01", "2022-09"),
-}
+# crisis years, as in the prospectus ("Three difficult years")
+CRISIS_YEARS = {2008: "financial crisis", 2020: "COVID-19", 2022: "rising interest rates"}
 
 
 def render():
@@ -34,22 +30,19 @@ def render():
 
 
 def crisis_periods():
-    """Selectable crisis periods: calendar years and the app-defined stress windows (inclusive months)."""
-    out = {f"{y} (calendar year)": (f"{y}-01", f"{y}-12") for y in (2008, 2020, 2022)}
-    for name, (a, b) in APP_EPISODES.items():
-        out[f"{name} ({pd.Timestamp(a):%b %Y} – {pd.Timestamp(b):%b %Y})"] = (a, b)
-    return out
+    """Selectable crisis years (calendar years, inclusive months)."""
+    return {f"{y} · {label}": (f"{y}-01", f"{y}-12") for y, label in CRISIS_YEARS.items()}
 
 
 def crisis_explorer(r):
     """Pick one crisis period and compare strategy and benchmark month by month within it."""
     with ui.card("explorer"):
-        ui.card_header("Crisis explorer", "Select a period to see how the strategy and the 40/60 benchmark behaved inside it")
+        ui.card_header("Crisis explorer", "Select a crisis year to see how the strategy and the 40/60 benchmark behaved in it")
         idx = r.returns.index
         avail = {k: v for k, v in crisis_periods().items()
                  if pd.Timestamp(v[0]) >= idx[0] and pd.Timestamp(v[1]) <= idx[-1]}
         if not avail:
-            st.caption("No crisis period lies fully inside the selected sample.")
+            st.caption("None of the crisis years 2008, 2020 or 2022 lies fully inside the selected sample.")
             return
         choice = st.segmented_control("Crisis period", list(avail), default=list(avail)[0], key="crisis_pick",
                                       label_visibility="collapsed") or list(avail)[0]
@@ -84,8 +77,7 @@ def crisis_explorer(r):
             fig.update_yaxes(range=[0, 1])
             CH.show(fig, "crisis_weights_sel")
         st.caption(f"Value of {ui.usd(initial)} invested at the month-end before {pd.Timestamp(a):%b %Y}, net of costs (left), "
-                   "and the SPY weight held each month (right). Calendar years follow the crisis-year view; the other "
-                   "windows are defined for this app.")
+                   "and the SPY weight held each month (right).")
 
 
 def risk_tab(s, r, t):
@@ -132,10 +124,9 @@ def risk_tab(s, r, t):
             ui.table(view, right=["Down / recover (months)"], first_label="Depth")
 
     yearly = M.calendar_returns(r.returns)
-    a, b = st.columns(2)
-    with a, ui.card("crisis"):
-        ui.card_header("Crisis years", "Calendar-year returns")
-        crisis = [y for y in (2008, 2020, 2022) if y in yearly.index]
+    with ui.card("crisis"):
+        ui.card_header("Crisis years", "Calendar-year returns in the three most difficult years of the sample")
+        crisis = [y for y in CRISIS_YEARS if y in yearly.index]
         if crisis:
             v = yearly.loc[crisis]
             view = pd.DataFrame({
@@ -143,43 +134,26 @@ def risk_tab(s, r, t):
                 "Benchmark": [ui.signed(x, ui.pct(x, 1)) for x in v[B]],
                 "Difference": [ui.signed(x, ui.pp(x, 1)) for x in v[S] - v[B]],
                 "SPY": [ui.pct(x, 1) for x in v[C.MARKET]],
-                "Avg. equity": [f"{r.w_held[str(y)].mean():.0%}" for y in crisis]}, index=[str(y) for y in crisis])
-            ui.table(view, first_label="Year")
-            fig = CH.bars(v[[S, B]].set_axis([str(y) for y in crisis]), None, ".0%", height=200)
-            CH.show(fig, "crisis_bars")
+                "Avg. equity": [f"{r.w_held[str(y)].mean():.0%}" for y in crisis]},
+                index=[f"{y} · {CRISIS_YEARS[y]}" for y in crisis])
+            c1, c2 = st.columns([1.3, 1])
+            with c1:
+                ui.table(view, first_label="Year")
+            with c2:
+                fig = CH.bars(v[[S, B]].set_axis([str(y) for y in crisis]), None, ".0%", height=200)
+                CH.show(fig, "crisis_bars")
         else:
             st.caption("None of 2008, 2020 or 2022 is in the selected sample.")
-    with b, ui.card("episodes"):
-        ui.card_header("Stress episodes", "Windows defined for this app; start and end months inclusive")
-        rows = {}
-        for name, (x, y) in APP_EPISODES.items():
-            months = pd.date_range(x, y, freq="MS")
-            if not set(months).issubset(set(r.returns.index)):
-                continue
-            seg = r.returns.loc[x:y]
-            w = (1 + seg).cumprod()
-            dd_seg = (w / w.cummax().clip(lower=1) - 1).min()
-            ret = w.iloc[-1] - 1
-            rows[f"{name}<div class='m' style='font-size:11.5px'>{pd.Timestamp(x):%b %Y} – {pd.Timestamp(y):%b %Y}</div>"] = {
-                "Strategy": ui.signed(ret[S], ui.pct(ret[S], 1)), "Benchmark": ui.signed(ret[B], ui.pct(ret[B], 1)),
-                "Difference": ui.signed(ret[S] - ret[B], ui.pp(ret[S] - ret[B], 1)),
-                "Max DD": f"{ui.pct(dd_seg[S], 1)} / {ui.pct(dd_seg[B], 1)}",
-                "Avg. equity": f"{r.w_held.loc[x:y].mean():.0%}"}
-        if rows:
-            ui.table(pd.DataFrame(rows).T, first_label="Episode")
-            st.caption("Max DD = worst drawdown inside the window, strategy / benchmark.")
-        else:
-            st.caption("No stress window lies fully inside the selected sample.")
 
     crisis_explorer(r)
 
     with ui.card("expo"):
-        ui.card_header("Equity exposure through the crises", "SPY weight held; shaded = stress windows")
+        ui.card_header("Equity exposure through the crises", "SPY weight held; shaded = crisis years 2008, 2020, 2022")
         w = pd.DataFrame({S: r.w_held, B: pd.Series(C.W_BASE, index=r.w_held.index)})
         fig = CH.lines(w, None, ".0%", height=220)
         fig.update_traces(line_shape="hv")
-        for x, y in APP_EPISODES.values():
-            fig.add_vrect(x0=pd.Timestamp(x), x1=pd.Timestamp(y) + pd.offsets.MonthEnd(), fillcolor=CH.NAVY,
+        for y in CRISIS_YEARS:
+            fig.add_vrect(x0=pd.Timestamp(f"{y}-01-01"), x1=pd.Timestamp(f"{y}-12-31"), fillcolor=CH.NAVY,
                           opacity=0.04, line_width=0)
         CH.show(fig, "crisis_weights")
 

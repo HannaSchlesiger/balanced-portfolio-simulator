@@ -149,7 +149,7 @@ def render():
         CH.layout(fig, None, ".0%", height=240)
         CH.show(fig, "ov_dd")
     with b, ui.card("crisis"):
-        ui.card_header("Crisis years", "Calendar-year returns in the main stress episodes")
+        ui.card_header("Crisis years", "Calendar-year returns in the three most difficult years")
         crisis = [y for y in (2008, 2020, 2022) if y in yearly.index]
         if crisis:
             frame = yearly.loc[crisis, [S, B, C.MARKET]]
