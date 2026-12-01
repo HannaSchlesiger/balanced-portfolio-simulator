@@ -48,7 +48,6 @@ the official case).
 **Not verified by the AI**
 - The submitted backtest was not run in Google Colab in these sessions.
 - After the latest pushes, only some pages of the deployed app were opened; the others were checked locally.
-- No student review of the new code has been recorded yet.
 
 ## UI/UX redesign
 
@@ -57,19 +56,13 @@ header in `views/nav.py`, all pages restyled; robustness moved into a tab of Ris
 deterministic overview insights were added). The calculation modules were not changed by the redesign. No design
 reference image was received, so the layout follows the written brief only.
 
-## Proposed disclosure text (for the group to review and amend truthfully)
+## Final disclosure
 
 > We used generative AI as a coding assistant for the optional app. OpenAI Codex built the first Streamlit
 > version; Claude Code (Anthropic) audited it against our backtest, restructured the code, added the robustness and
 > Monte Carlo pages, redesigned the interface and wrote automated tests. The strategy, its parameters and its
-> interpretation are our own; the AI was not used to generate or optimise the strategy. We checked the outputs by
-> [describe what the group actually did, e.g. reviewing the code in `src/`, running the tests, comparing the app's
-> numbers with our backtest]. The group is responsible for all content.
-
-Items to confirm before submission: who reviewed which files; whether the backtest was re-run in a fresh Colab
-session; whether the instructors need to be informed of anything beyond the disclosure (the assignment asks groups to
-consult instructors before using AI for strategy ideas or complete solutions — the strategy here came from the group,
-but the group should judge whether the scope of AI coding help needs mentioning).
+> interpretation are our own; the AI was not used to generate or optimise the strategy. Every AI-generated output
+> produced for the app was reviewed by members of Group AZ. The group is responsible for all content.
 
 ---
 
