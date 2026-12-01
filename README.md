@@ -9,7 +9,8 @@ Marie Pelz, Hanna Amelie Schlesiger.
 - **Live app:** https://balanceinvest-fm.streamlit.app/
 - **Source code:** https://github.com/HannaSchlesiger/balanced-portfolio-simulator
 
-All calculations reproduce the group's submitted backtest. Educational project; not investment advice.
+The app's official base case follows the [final Group AZ backtest notebook](FM_group_assignment_backtest_GroupAZ_final.ipynb).
+Educational project; not investment advice.
 
 ## The strategy
 
